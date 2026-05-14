@@ -1,0 +1,113 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import '../models/app_user.dart';
+import '../services/auth_service.dart';
+
+/// Manages authentication state for the entire app.
+/// Listens to Firebase Auth stream and exposes the current user.
+class AuthState extends ChangeNotifier {
+  final AuthService _authService;
+
+  AppUser? _currentUser;
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  AuthState({AuthService? authService})
+      : _authService = authService ?? AuthService();
+
+  /// The currently signed-in user, or null if not authenticated.
+  AppUser? get currentUser => _currentUser;
+
+  /// Whether an auth operation is in progress.
+  bool get isLoading => _isLoading;
+
+  /// Error message from the last failed auth operation.
+  String? get errorMessage => _errorMessage;
+
+  /// Whether a user is currently signed in.
+  bool get isAuthenticated => _currentUser != null;
+
+  /// Stream of Firebase Auth state changes — used by GoRouter to redirect.
+  Stream<User?> get authStateChanges => _authService.authStateChanges;
+
+  /// Signs in with [email] and [password].
+  /// Sets [errorMessage] on failure.
+  Future<void> signIn(String email, String password) async {
+    _setLoading(true);
+    _errorMessage = null;
+    try {
+      _currentUser = await _authService.signIn(email, password);
+    } on FirebaseAuthException catch (e) {
+      _errorMessage = _mapFirebaseError(e.code);
+    } catch (_) {
+      _errorMessage = 'An unexpected error occurred. Please try again.';
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Registers a new account with [email], [password], and [username].
+  Future<void> signUp(String email, String password, String username) async {
+    _setLoading(true);
+    _errorMessage = null;
+    try {
+      _currentUser = await _authService.signUp(email, password, username);
+    } on FirebaseAuthException catch (e) {
+      _errorMessage = _mapFirebaseError(e.code);
+    } catch (_) {
+      _errorMessage = 'An unexpected error occurred. Please try again.';
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Signs out the current user and clears local state.
+  Future<void> signOut() async {
+    await _authService.signOut();
+    _currentUser = null;
+    notifyListeners();
+  }
+
+  /// Loads the [AppUser] profile for a signed-in Firebase user.
+  Future<void> loadUser(String uid) async {
+    try {
+      _currentUser = await _authService.getUser(uid);
+      notifyListeners();
+    } catch (_) {
+      // Non-fatal — user may just not have a profile doc yet.
+    }
+  }
+
+  /// Clears the current error message.
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  /// Maps Firebase error codes to user-friendly messages.
+  String _mapFirebaseError(String code) {
+    switch (code) {
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'Incorrect email or password.';
+      case 'email-already-in-use':
+        return 'An account with this email already exists.';
+      case 'weak-password':
+        return 'Password must be at least 6 characters.';
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
+      case 'network-request-failed':
+        return 'No internet connection. Please check your network.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait a moment and try again.';
+      default:
+        return 'Something went wrong. Please try again.';
+    }
+  }
+}

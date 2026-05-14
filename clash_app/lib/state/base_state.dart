@@ -1,0 +1,246 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import '../models/base.dart';
+import '../models/base_type.dart';
+import '../services/base_service.dart';
+
+/// Sort options for the base browse list.
+enum SortOption { newest, mostUpvoted, mostSaved }
+
+/// Manages base browsing, filtering, and CRUD operations.
+class BaseState extends ChangeNotifier {
+  final BaseService _baseService;
+
+  List<Base> _allBases = [];
+  List<Base> _filteredBases = [];
+  Set<String> _upvotedBaseIds = {};
+  Set<String> _savedBaseIds = {};
+  Base? _selectedBase;
+
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  int? _selectedTownHall;
+  BaseType? _selectedType;
+  SortOption _sortBy = SortOption.newest;
+
+  StreamSubscription<List<Base>>? _basesSubscription;
+
+  BaseState({BaseService? baseService})
+      : _baseService = baseService ?? BaseService();
+
+  // ── Getters ──────────────────────────────────────────────────────────────
+
+  List<Base> get bases => _filteredBases;
+  Set<String> get upvotedBaseIds => _upvotedBaseIds;
+  Set<String> get savedBaseIds => _savedBaseIds;
+  Base? get selectedBase => _selectedBase;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  int? get selectedTownHall => _selectedTownHall;
+  BaseType? get selectedType => _selectedType;
+  SortOption get sortBy => _sortBy;
+
+  bool isUpvoted(String baseId) => _upvotedBaseIds.contains(baseId);
+  bool isSaved(String baseId) => _savedBaseIds.contains(baseId);
+
+  // ── Stream subscription ───────────────────────────────────────────────────
+
+  /// Starts listening to the Firestore bases collection.
+  void startListening() {
+    _isLoading = true;
+    notifyListeners();
+    _basesSubscription?.cancel();
+    _basesSubscription = _baseService.basesStream().listen(
+      (bases) {
+        _allBases = bases;
+        _applyFilters();
+        _isLoading = false;
+        _errorMessage = null;
+        notifyListeners();
+      },
+      onError: (e) {
+        _errorMessage = 'Failed to load bases. Please check your connection.';
+        _isLoading = false;
+        notifyListeners();
+      },
+    );
+  }
+
+  /// Cancels the Firestore stream subscription.
+  void stopListening() {
+    _basesSubscription?.cancel();
+  }
+
+  // ── User interaction sets ─────────────────────────────────────────────────
+
+  /// Loads which bases the user has upvoted and saved.
+  Future<void> loadUserInteractions(String uid) async {
+    try {
+      _upvotedBaseIds = await _baseService.getUpvotedBaseIds(uid);
+      _savedBaseIds = await _baseService.getSavedBaseIds(uid);
+      notifyListeners();
+    } catch (_) {
+      // Non-fatal.
+    }
+  }
+
+  // ── Filtering ─────────────────────────────────────────────────────────────
+
+  /// Sets the active town hall filter and reapplies filters.
+  void setTownHallFilter(int? level) {
+    _selectedTownHall = level;
+    _applyFilters();
+    notifyListeners();
+  }
+
+  /// Sets the active base type filter and reapplies filters.
+  void setTypeFilter(BaseType? type) {
+    _selectedType = type;
+    _applyFilters();
+    notifyListeners();
+  }
+
+  /// Sets the sort order and reapplies filters.
+  void setSortOption(SortOption option) {
+    _sortBy = option;
+    _applyFilters();
+    notifyListeners();
+  }
+
+  /// Clears all active filters and sort back to defaults.
+  void clearFilters() {
+    _selectedTownHall = null;
+    _selectedType = null;
+    _sortBy = SortOption.newest;
+    _applyFilters();
+    notifyListeners();
+  }
+
+  void _applyFilters() {
+    var result = List<Base>.from(_allBases);
+
+    if (_selectedTownHall != null) {
+      result = result.where((b) => b.townHallLevel == _selectedTownHall).toList();
+    }
+    if (_selectedType != null) {
+      result = result.where((b) => b.baseType == _selectedType).toList();
+    }
+
+    switch (_sortBy) {
+      case SortOption.newest:
+        result.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      case SortOption.mostUpvoted:
+        result.sort((a, b) => b.upvoteCount.compareTo(a.upvoteCount));
+      case SortOption.mostSaved:
+        result.sort((a, b) => b.saveCount.compareTo(a.saveCount));
+    }
+
+    _filteredBases = result;
+  }
+
+  // ── CRUD ──────────────────────────────────────────────────────────────────
+
+  /// Submits a new base. Returns null on success, error string on failure.
+  Future<String?> submitBase(Base base) async {
+    try {
+      await _baseService.createBase(base);
+      return null;
+    } catch (_) {
+      return 'Failed to submit base. Please try again.';
+    }
+  }
+
+  /// Updates an existing base. Returns null on success, error string on failure.
+  Future<String?> updateBase(String baseId, Map<String, dynamic> updates) async {
+    try {
+      await _baseService.updateBase(baseId, updates);
+      return null;
+    } catch (_) {
+      return 'Failed to update base. Please try again.';
+    }
+  }
+
+  /// Deletes a base and its associated storage image.
+  Future<String?> deleteBase(String baseId) async {
+    try {
+      await _baseService.deleteBase(baseId);
+      return null;
+    } catch (_) {
+      return 'Failed to delete base. Please try again.';
+    }
+  }
+
+  /// Toggles the upvote for [baseId] by [userId].
+  /// Uses optimistic update — local state changes immediately.
+  Future<void> toggleUpvote(String baseId, String userId) async {
+    final wasUpvoted = _upvotedBaseIds.contains(baseId);
+
+    // Optimistic update.
+    if (wasUpvoted) {
+      _upvotedBaseIds.remove(baseId);
+    } else {
+      _upvotedBaseIds.add(baseId);
+    }
+    _updateBaseCount(baseId, upvoteDelta: wasUpvoted ? -1 : 1);
+    notifyListeners();
+
+    try {
+      await _baseService.toggleUpvote(baseId, userId, wasUpvoted);
+    } catch (_) {
+      // Revert on failure.
+      if (wasUpvoted) {
+        _upvotedBaseIds.add(baseId);
+      } else {
+        _upvotedBaseIds.remove(baseId);
+      }
+      _updateBaseCount(baseId, upvoteDelta: wasUpvoted ? 1 : -1);
+      notifyListeners();
+    }
+  }
+
+  /// Toggles the saved state for [baseId] by [userId].
+  Future<void> toggleSave(String baseId, String userId) async {
+    final wasSaved = _savedBaseIds.contains(baseId);
+
+    if (wasSaved) {
+      _savedBaseIds.remove(baseId);
+    } else {
+      _savedBaseIds.add(baseId);
+    }
+    notifyListeners();
+
+    try {
+      await _baseService.toggleSave(baseId, userId, wasSaved);
+    } catch (_) {
+      if (wasSaved) {
+        _savedBaseIds.add(baseId);
+      } else {
+        _savedBaseIds.remove(baseId);
+      }
+      notifyListeners();
+    }
+  }
+
+  void _updateBaseCount(String baseId, {int upvoteDelta = 0}) {
+    final index = _allBases.indexWhere((b) => b.baseId == baseId);
+    if (index != -1) {
+      _allBases[index] = _allBases[index].copyWith(
+        upvoteCount: _allBases[index].upvoteCount + upvoteDelta,
+      );
+      _applyFilters();
+    }
+  }
+
+  /// Clears the current error message.
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _basesSubscription?.cancel();
+    super.dispose();
+  }
+}
