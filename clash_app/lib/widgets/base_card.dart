@@ -6,7 +6,6 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import 'package:clash_app/models/base.dart';
 import 'package:clash_app/models/base_type.dart';
-import 'package:clash_app/models/village_type.dart';
 import 'package:clash_app/state/auth_state.dart';
 import 'package:clash_app/state/base_state.dart';
 import 'package:clash_app/utils/constants.dart';
@@ -56,8 +55,6 @@ class BaseCard extends StatelessWidget {
                   ThBadge(level: base.townHallLevel),
                   const SizedBox(width: 6),
                   _TypePill(baseType: base.baseType),
-                  const SizedBox(width: 6),
-                  _VillageTag(villageType: base.villageType),
                 ],
               ),
             ),
@@ -155,35 +152,6 @@ class _TypePill extends StatelessWidget {
         baseType.label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: Theme.of(context).colorScheme.onSecondaryContainer,
-              fontWeight: FontWeight.w600,
-            ),
-      ),
-    );
-  }
-}
-
-class _VillageTag extends StatelessWidget {
-  const _VillageTag({required this.villageType});
-
-  final VillageType villageType;
-
-  @override
-  Widget build(BuildContext context) {
-    final isBuilder = villageType == VillageType.builder;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: isBuilder
-            ? Colors.amber.shade100
-            : Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        isBuilder ? 'Builder' : 'Home',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: isBuilder
-                  ? Colors.amber.shade900
-                  : Theme.of(context).colorScheme.onPrimaryContainer,
               fontWeight: FontWeight.w600,
             ),
       ),

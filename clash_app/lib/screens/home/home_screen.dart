@@ -29,7 +29,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _showTypeFilters = false;
-  VillageType? _villageFilter;
+  VillageType _villageFilter = VillageType.home;
 
   @override
   void initState() {
@@ -50,10 +50,13 @@ class _HomeScreenState extends State<HomeScreen> {
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           _BrowseAppBar(innerBoxIsScrolled: innerBoxIsScrolled),
           SliverToBoxAdapter(
-            child: _VillageAndThBar(
-              villageFilter: _villageFilter,
-              onVillageChanged: (v) => setState(() => _villageFilter = v),
+            child: _VillageSwitch(
+              selected: _villageFilter,
+              onChanged: (v) => setState(() => _villageFilter = v),
             ),
+          ),
+          SliverToBoxAdapter(
+            child: _ThCarousel(villageFilter: _villageFilter),
           ),
           SliverToBoxAdapter(
             child: _TypeFilterSection(
@@ -70,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// App bar with sort menu
+// App bar
 // ---------------------------------------------------------------------------
 
 class _BrowseAppBar extends StatelessWidget {
@@ -99,7 +102,6 @@ class _BrowseAppBar extends StatelessWidget {
 class _SortMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    // Use actual BaseState getter name: sortBy
     final baseState = context.watch<BaseState>();
 
     final options = [
@@ -140,81 +142,183 @@ class _SortMenu extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Village toggle + TH chip row
+// Village switch — Home / Builder only
 // ---------------------------------------------------------------------------
 
-/// Village toggle and TH chip row.
-///
-/// [villageFilter] and [onVillageChanged] are owned by [_HomeScreenState]
-/// so both this widget and [_BaseList] share the same source of truth.
-/// TH chips always show the full range — village filtering is done on the
-/// listing data, not by restricting which chips are visible.
-class _VillageAndThBar extends StatelessWidget {
-  const _VillageAndThBar({
-    required this.villageFilter,
-    required this.onVillageChanged,
+class _VillageSwitch extends StatelessWidget {
+  const _VillageSwitch({
+    required this.selected,
+    required this.onChanged,
   });
 
-  final VillageType? villageFilter;
-  final ValueChanged<VillageType?> onVillageChanged;
+  final VillageType selected;
+  final ValueChanged<VillageType> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-          child: SegmentedButton<VillageType?>(
-            style: SegmentedButton.styleFrom(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
-            ),
-            segments: const [
-              ButtonSegment(value: null,                label: Text('All')),
-              ButtonSegment(value: VillageType.home,    label: Text('Home')),
-              ButtonSegment(value: VillageType.builder, label: Text('Builder')),
-            ],
-            selected: {villageFilter},
-            onSelectionChanged: (s) => onVillageChanged(s.first),
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      child: SegmentedButton<VillageType>(
+        style: SegmentedButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
         ),
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            children: [
-              for (int level = kMinTownHall; level <= kMaxTownHall; level++) ...[
-                _ThChip(level: level),
-                const SizedBox(width: 4),
-              ],
-            ],
+        segments: const [
+          ButtonSegment(
+            value: VillageType.home,
+            label: Text('Home Village'),
+            icon: Icon(Icons.home_rounded, size: 16),
           ),
-        ),
-      ],
+          ButtonSegment(
+            value: VillageType.builder,
+            label: Text('Builder Base'),
+            icon: Icon(Icons.construction_rounded, size: 16),
+          ),
+        ],
+        selected: {selected},
+        onSelectionChanged: (s) => onChanged(s.first),
+      ),
     );
   }
 }
 
-class _ThChip extends StatelessWidget {
-  const _ThChip({required this.level});
+// ---------------------------------------------------------------------------
+// TH image carousel
+// ---------------------------------------------------------------------------
 
-  final int level;
+/// Horizontal scrolling carousel of TH images.
+/// Tapping a TH selects it as the filter; tapping again deselects.
+/// The range shown adjusts based on [villageFilter]:
+///   Home Village  → TH3–18
+///   Builder Base  → TH3–10
+class _ThCarousel extends StatefulWidget {
+  const _ThCarousel({required this.villageFilter});
+
+  final VillageType villageFilter;
+
+  @override
+  State<_ThCarousel> createState() => _ThCarouselState();
+}
+
+class _ThCarouselState extends State<_ThCarousel> {
+  static const int _builderMax = 10;
+
+  int get _maxLevel =>
+      widget.villageFilter == VillageType.builder ? _builderMax : kMaxTownHall;
+
+  @override
+  void didUpdateWidget(_ThCarousel old) {
+    super.didUpdateWidget(old);
+    // If village switched to Builder and a Home-only level was selected, clear.
+    if (widget.villageFilter == VillageType.builder) {
+      final selected = context.read<BaseState>().selectedTownHall;
+      if (selected != null && selected > _builderMax) {
+        context.read<BaseState>().setTownHallFilter(null);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final baseState = context.watch<BaseState>();
-    // Use actual getter name: selectedTownHall
-    final isSelected = baseState.selectedTownHall == level;
+    final selected = baseState.selectedTownHall;
 
-    return FilterChip(
-      label: Text('TH$level'),
-      selected: isSelected,
-      visualDensity: VisualDensity.compact,
-      labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-      onSelected: (_) =>
-          baseState.setTownHallFilter(isSelected ? null : level),
+    return SizedBox(
+      height: 90,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        itemCount: _maxLevel - kMinTownHall + 1,
+        itemBuilder: (context, i) {
+          final level = kMinTownHall + i;
+          final isSelected = selected == level;
+
+          return GestureDetector(
+            onTap: () => baseState.setTownHallFilter(isSelected ? null : level),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              width: 64,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: isSelected
+                    ? townHallColour(level).withValues(alpha: 0.15)
+                    : Colors.transparent,
+                border: Border.all(
+                  color: isSelected
+                      ? townHallColour(level)
+                      : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(
+                      widget.villageFilter == VillageType.builder
+                        ? 'assets/images/bh/bh$level.png'
+                        : 'assets/images/th/th$level.png',
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => _ThFallback(
+                      level: level,
+                      isSelected: isSelected,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    widget.villageFilter == VillageType.builder
+                    ? 'BH$level'
+                    : 'TH$level',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? townHallColour(level)
+                          : Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Shown when the asset image is missing — coloured circle with TH number.
+class _ThFallback extends StatelessWidget {
+  const _ThFallback({required this.level, required this.isSelected});
+
+  final int level;
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = townHallColour(level);
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: isSelected ? 0.9 : 0.3),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        '$level',
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+          color: isSelected ? Colors.white : color,
+        ),
+      ),
     );
   }
 }
@@ -331,8 +435,7 @@ class _TypeChipRow extends StatelessWidget {
 class _BaseList extends StatelessWidget {
   const _BaseList({required this.villageFilter});
 
-  /// Null means show all villages.
-  final VillageType? villageFilter;
+  final VillageType villageFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -349,11 +452,9 @@ class _BaseList extends StatelessWidget {
       );
     }
 
-    final bases = villageFilter == null
-        ? baseState.bases
-        : baseState.bases
-            .where((b) => b.villageType == villageFilter)
-            .toList();
+    final bases = baseState.bases
+        .where((b) => b.villageType == villageFilter)
+        .toList();
 
     if (bases.isEmpty) {
       return const _EmptyState();
@@ -520,7 +621,7 @@ class _EmptyState extends StatelessWidget {
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withValues(alpha:0.55),
+                        .withValues(alpha: 0.55),
                   ),
             ),
             const SizedBox(height: 24),
@@ -557,7 +658,7 @@ class _ErrorState extends StatelessWidget {
             Icon(
               Icons.cloud_off_rounded,
               size: 64,
-              color: Theme.of(context).colorScheme.error.withValues(alpha:0.6),
+              color: Theme.of(context).colorScheme.error.withValues(alpha: 0.6),
             ),
             const SizedBox(height: 16),
             Text(
@@ -574,7 +675,7 @@ class _ErrorState extends StatelessWidget {
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withValues(alpha:0.55),
+                        .withValues(alpha: 0.55),
                   ),
             ),
             const SizedBox(height: 24),
