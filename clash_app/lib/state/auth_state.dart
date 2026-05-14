@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../models/app_user.dart';
-import '../services/auth_service.dart';
+import 'package:clash_app/services/auth_service.dart';
 
 /// Manages authentication state for the entire app.
 /// Listens to Firebase Auth stream and exposes the current user.
@@ -52,6 +52,8 @@ class AuthState extends ChangeNotifier {
     _errorMessage = null;
     try {
       _currentUser = await _authService.signUp(email, password, username);
+    } on UsernameAlreadyTakenException {
+      _errorMessage = 'That username is already taken. Please choose another.';
     } on FirebaseAuthException catch (e) {
       _errorMessage = _mapFirebaseError(e.code);
     } catch (_) {
