@@ -56,11 +56,20 @@ class _AppWithAuthState extends State<_AppWithAuth> {
   @override
   Widget build(BuildContext context) {
     final router = AppRouter.createRouter(context);
-    return MaterialApp.router(
-      title: 'ClashBase',
-      debugShowCheckedModeBanner: false,
-      theme: _buildTheme(),
-      routerConfig: router,
+    return NotificationListener<OverscrollIndicatorNotification>(
+      onNotification: (overscroll) {
+        overscroll.disallowIndicator();
+        return true;
+      },
+      child: ScrollConfiguration(
+        behavior: const _NoStretchScrollBehavior(),
+        child: MaterialApp.router(
+          title: 'ClashBase',
+          debugShowCheckedModeBanner: false,
+          theme: _buildTheme(),
+          routerConfig: router,
+        ),
+      ),
     );
   }
 
@@ -112,9 +121,25 @@ class _AppWithAuthState extends State<_AppWithAuth> {
           minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           textStyle: GoogleFonts.nunito(
-              fontSize: 16, fontWeight: FontWeight.w700),
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
+  }
+}
+
+/// Removes the stretch/glow overscroll effect on Android.
+class _NoStretchScrollBehavior extends ScrollBehavior {
+  const _NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
   }
 }
