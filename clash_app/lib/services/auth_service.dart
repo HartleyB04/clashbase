@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../models/app_user.dart';
+import 'package:clash_app/models/app_user.dart';
 
 /// Handles all Firebase Auth and user document operations.
 class AuthService {
@@ -24,21 +24,37 @@ class AuthService {
   }
 
   /// Creates a new Firebase Auth account and Firestore user document.
+  /// Throws [UsernameAlreadyTakenException] if the username is taken.
   Future<AppUser> signUp(String email, String password, String username) async {
+    // Check username uniqueness before creating the auth account.
+    final isTaken = await isUsernameTaken(username.trim().toLowerCase());
+    if (isTaken) throw const UsernameAlreadyTakenException();
+
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
     final uid = credential.user!.uid;
+
     final user = AppUser(
       uid: uid,
-      username: username.trim(),
+      username: username.trim().toLowerCase(),
       displayName: username.trim(),
       totalUpvotes: 0,
       baseCount: 0,
       createdAt: DateTime.now(),
     );
-    await _firestore.collection('users').doc(uid).set(user.toJson());
+
+    // Write user doc and username reservation atomically.
+    final batch = _firestore.batch();
+    batch.set(_firestore.collection('users').doc(uid), user.toJson());
+    // Reserve the username in a separate collection for fast uniqueness checks.
+    batch.set(
+      _firestore.collection('usernames').doc(username.trim().toLowerCase()),
+      {'uid': uid},
+    );
+    await batch.commit();
+
     return user;
   }
 
@@ -50,4 +66,21 @@ class AuthService {
     final doc = await _firestore.collection('users').doc(uid).get();
     return AppUser.fromJson(doc.data()!);
   }
+
+  /// Returns true if [username] is already taken.
+  Future<bool> isUsernameTaken(String username) async {
+    final doc = await _firestore
+        .collection('usernames')
+        .doc(username.toLowerCase())
+        .get();
+    return doc.exists;
+  }
+}
+
+/// Thrown when a username is already taken during registration.
+class UsernameAlreadyTakenException implements Exception {
+  const UsernameAlreadyTakenException();
+
+  @override
+  String toString() => 'That username is already taken.';
 }
