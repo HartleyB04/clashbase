@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:clash_app/utils/validators.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:clash_app/models/village_type.dart';
 
 void main() {
   group('Validators.email', () {
@@ -155,10 +156,10 @@ void main() {
       );
     });
 
-    test('returns null for TH level above 17', () {
+    test('returns null for TH level above 18', () {
       expect(
         Validators.parseTownHallLevel(
-            'https://link.clashofclans.com/en/?action=OpenLayout&id=TH18%3AWB%3A'),
+            'https://link.clashofclans.com/en/?action=OpenLayout&id=TH19%3AWB%3A'),
         null,
       );
     });
@@ -213,6 +214,57 @@ void main() {
       file.writeAsBytesSync(List.filled(100, 0));
       expect(Validators.imageFile(file), null);
       file.deleteSync();
+    });
+  });
+
+  group('Validators.parseVillageType', () {
+    test('detects builder base from BB in link', () {
+      expect(
+        Validators.parseVillageType(
+            'https://link.clashofclans.com/en/?action=OpenLayout&id=TH5%3ABB2%3A'),
+        VillageType.builder,
+      );
+    });
+
+    test('detects home village from HV in link', () {
+      expect(
+        Validators.parseVillageType(
+            'https://link.clashofclans.com/en/?action=OpenLayout&id=TH18%3AHV%3A'),
+        VillageType.home,
+      );
+    });
+
+    test('detects home village from WB in link', () {
+      expect(
+        Validators.parseVillageType(
+            'https://link.clashofclans.com/en/?action=OpenLayout&id=TH18%3AWB%3A'),
+        VillageType.home,
+      );
+    });
+
+    test('defaults to home village for unrecognised link', () {
+      expect(
+        Validators.parseVillageType('https://link.clashofclans.com/en/'),
+        VillageType.home,
+      );
+    });
+  });
+
+  group('Validators.parseTownHallLevel — builder base', () {
+    test('parses TH5 builder base correctly', () {
+      expect(
+        Validators.parseTownHallLevel(
+            'https://link.clashofclans.com/en/?action=OpenLayout&id=TH5%3ABB2%3A'),
+        5,
+      );
+    });
+
+    test('returns null for builder base above TH10', () {
+      expect(
+        Validators.parseTownHallLevel(
+            'https://link.clashofclans.com/en/?action=OpenLayout&id=TH11%3ABB2%3A'),
+        null,
+      );
     });
   });
 }

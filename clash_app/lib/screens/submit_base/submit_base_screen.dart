@@ -28,12 +28,13 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   final _tagController = TextEditingController();
   final _storageService = StorageService();
   final _imagePicker = ImagePicker();
+  final _clanCastleController = TextEditingController();
 
   File? _selectedImage;
   bool _isSubmitting = false;
   int? _detectedTownHall;
   BaseType _selectedType = BaseType.war;
-  VillageType _selectedVillage = VillageType.home;
+  VillageType _detectedVillage = VillageType.home;
   final List<String> _tags = [];
 
   @override
@@ -42,15 +43,18 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     _linkController.dispose();
     _descriptionController.dispose();
     _tagController.dispose();
+    _clanCastleController.dispose();
     super.dispose();
   }
 
   /// Listens to link field changes to auto-detect town hall level.
   void _onLinkChanged(String value) {
-    final detected = Validators.parseTownHallLevel(value);
-    if (detected != _detectedTownHall) {
-      setState(() => _detectedTownHall = detected);
-    }
+    final detectedTH = Validators.parseTownHallLevel(value);
+    final detectedVillage = Validators.parseVillageType(value);
+    setState(() {
+      _detectedTownHall = detectedTH;
+      _detectedVillage = detectedVillage;
+    });
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -126,10 +130,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     final imageError = Validators.imageFile(_selectedImage);
     if (imageError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(imageError),
-          backgroundColor: AppColours.error,
-        ),
+        SnackBar(content: Text(imageError), backgroundColor: AppColours.error),
       );
       return;
     }
@@ -146,11 +147,17 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
 
     setState(() => _isSubmitting = true);
 
-    try {
-      final user = context.read<AuthState>().currentUser!;
+    // Capture context-dependent objects before any await.
+    final authState = context.read<AuthState>();
+    final baseState = context.read<BaseState>();
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
 
-      // Upload image to Cloudinary.
+    try {
+      final user = authState.currentUser!;
+
       final imageUrl = await _storageService.uploadBaseImage(_selectedImage!);
+      if (!mounted) return;
 
       final base = Base(
         baseId: const Uuid().v4(),
@@ -160,8 +167,12 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
         description: _descriptionController.text.trim().isEmpty
             ? null
             : _descriptionController.text.trim(),
+        clanCastle: _detectedVillage == VillageType.home &&
+                _clanCastleController.text.trim().isNotEmpty
+            ? _clanCastleController.text.trim()
+            : null,
         townHallLevel: _detectedTownHall!,
-        villageType: _selectedVillage,
+        villageType: _detectedVillage,
         baseType: _selectedType,
         imageUrl: imageUrl,
         copyLink: _linkController.text.trim(),
@@ -172,31 +183,26 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
         updatedAt: DateTime.now(),
       );
 
-      if (!mounted) return;
-      final error = await context.read<BaseState>().submitBase(base);
-
+      final error = await baseState.submitBase(base);
       if (!mounted) return;
 
       if (error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error),
-            backgroundColor: AppColours.error,
-          ),
+        messenger.showSnackBar(
+          SnackBar(content: Text(error), backgroundColor: AppColours.error),
         );
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           content: Text('Base submitted successfully!'),
           backgroundColor: Colors.green,
         ),
       );
-      context.go('/home');
+      router.go('/home');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text('Failed to submit: ${e.toString()}'),
           backgroundColor: AppColours.error,
@@ -228,13 +234,15 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
                   const SizedBox(height: 16),
                   _buildTitleField(),
                   const SizedBox(height: 16),
-                  _buildVillageTypeSelector(),
-                  const SizedBox(height: 16),
+                  // _buildVillageTypeSelector(),
+                  // const SizedBox(height: 16),
                   _buildBaseTypeDropdown(),
                   const SizedBox(height: 16),
                   _buildDescriptionField(),
                   const SizedBox(height: 16),
                   _buildTagsField(),
+                  const SizedBox(height: 32),
+                  _buildClanCastleField(),
                   const SizedBox(height: 32),
                   _buildSubmitButton(),
                   const SizedBox(height: 20),
@@ -321,7 +329,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
               color: townHallColour(_detectedTownHall!), size: 18),
           const SizedBox(width: 8),
           Text(
-            'Town Hall $_detectedTownHall detected',
+            'TH$_detectedTownHall · ${_detectedVillage.label} detected',
             style: TextStyle(
               color: townHallColour(_detectedTownHall!),
               fontWeight: FontWeight.w600,
@@ -345,27 +353,28 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     );
   }
 
-  Widget _buildVillageTypeSelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Village type',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: Colors.grey.shade600)),
-        const SizedBox(height: 8),
-        SegmentedButton<VillageType>(
-          segments: VillageType.values
-              .map((v) => ButtonSegment(value: v, label: Text(v.label)))
-              .toList(),
-          selected: {_selectedVillage},
-          onSelectionChanged: (s) =>
-              setState(() => _selectedVillage = s.first),
-        ),
-      ],
-    );
-  }
+  // type of village selector, removed for auto detection.
+  // Widget _buildVillageTypeSelector() {
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       Text('Village type',
+  //           style: Theme.of(context)
+  //               .textTheme
+  //               .bodySmall
+  //               ?.copyWith(color: Colors.grey.shade600)),
+  //       const SizedBox(height: 8),
+  //       SegmentedButton<VillageType>(
+  //         segments: VillageType.values
+  //             .map((v) => ButtonSegment(value: v, label: Text(v.label)))
+  //             .toList(),
+  //         selected: {_selectedVillage},
+  //         onSelectionChanged: (s) =>
+  //             setState(() => _selectedVillage = s.first),
+  //       ),
+  //     ],
+  //   );
+  // }
 
   Widget _buildBaseTypeDropdown() {
     return DropdownButtonFormField<BaseType>(
@@ -391,6 +400,22 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
         hintText: 'Describe your base strategy...',
         prefixIcon: Icon(Icons.description_outlined),
         alignLabelWithHint: true,
+      ),
+    );
+  }
+  
+  Widget _buildClanCastleField() {
+    if (_detectedVillage != VillageType.home) return const SizedBox.shrink();
+    return TextFormField(
+      controller: _clanCastleController,
+      maxLines: 2,
+      maxLength: 150,
+      decoration: const InputDecoration(
+        labelText: 'Clan Castle troops (optional)',
+        hintText: 'e.g. Dragon, Balloons x2',
+        prefixIcon: Icon(Icons.castle_outlined),
+        alignLabelWithHint: true,
+        helperText: 'Only shown for Home Village bases',
       ),
     );
   }

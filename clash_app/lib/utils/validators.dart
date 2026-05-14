@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:clash_app/models/village_type.dart';
 
 /// Form field validators and utility parsers used across the app.
 class Validators {
@@ -78,16 +79,32 @@ class Validators {
   }
 
   /// Parses the Town Hall level from a CoC base link.
-  /// Returns null if the level cannot be determined.
-  /// Example: https://link.clashofclans.com/en/?action=OpenLayout&id=TH18%3A...
-  /// returns 18.
+  /// Returns null if the level cannot be determined or is out of range.
+  /// Supports both Home Village (max TH18) and Builder Base (max TH10).
+  /// add global variables for max TH Levels *************************************************************////HERE-READ\\\\
   static int? parseTownHallLevel(String link) {
     final thRegex = RegExp(r'id=TH(\d+)');
     final match = thRegex.firstMatch(link);
     if (match == null) return null;
     final level = int.tryParse(match.group(1) ?? '');
-    if (level == null || level < 1 || level > 17) return null;
+    if (level == null || level < 1) return null;
+
+    // Builder Base max is TH10, Home Village max is TH18.
+    final isBuilder = link.contains('%3ABB') || link.contains(':BB');
+    final max = isBuilder ? 10 : 18;
+    if (level > max) return null;
+
     return level;
+  }
+
+  /// Parses the village type from a CoC base link.
+  /// Returns [VillageType.builder] if the link contains a BB identifier,
+  /// [VillageType.home] otherwise.
+  static VillageType parseVillageType(String link) {
+    if (link.contains('%3ABB') || link.contains(':BB')) {
+      return VillageType.builder;
+    }
+    return VillageType.home;
   }
 
   /// Returns an error string if [value] is not a valid title.
