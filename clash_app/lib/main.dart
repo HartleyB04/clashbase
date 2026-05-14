@@ -1,13 +1,14 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import 'firebase_options.dart';
-import 'router.dart';
-import 'state/auth_state.dart';
-import 'state/base_state.dart';
-import 'utils/constants.dart';
+import 'package:clash_app/firebase_options.dart';
+import 'package:clash_app/router.dart';
+import 'package:clash_app/state/auth_state.dart';
+import 'package:clash_app/state/base_state.dart';
+import 'package:clash_app/utils/constants.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,17 +26,40 @@ class ClashBaseApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthState()),
         ChangeNotifierProvider(create: (_) => BaseState()),
       ],
-      child: Builder(
-        builder: (context) {
-          final router = AppRouter.createRouter(context);
-          return MaterialApp.router(
-            title: 'ClashBase',
-            debugShowCheckedModeBanner: false,
-            theme: _buildTheme(),
-            routerConfig: router,
-          );
-        },
-      ),
+      child: const _AppWithAuth(),
+    );
+  }
+}
+
+/// Listens to Firebase Auth state and loads the AppUser profile
+/// into AuthState whenever the signed-in user changes.
+class _AppWithAuth extends StatefulWidget {
+  const _AppWithAuth();
+
+  @override
+  State<_AppWithAuth> createState() => _AppWithAuthState();
+}
+
+class _AppWithAuthState extends State<_AppWithAuth> {
+  @override
+  void initState() {
+    super.initState();
+    // Listen to Firebase Auth state changes and sync to AuthState.
+    FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user != null) {
+        context.read<AuthState>().loadUser(user.uid);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final router = AppRouter.createRouter(context);
+    return MaterialApp.router(
+      title: 'ClashBase',
+      debugShowCheckedModeBanner: false,
+      theme: _buildTheme(),
+      routerConfig: router,
     );
   }
 
@@ -86,7 +110,8 @@ class ClashBaseApp extends StatelessWidget {
           foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          textStyle: GoogleFonts.nunito(fontSize: 16, fontWeight: FontWeight.w700),
+          textStyle: GoogleFonts.nunito(
+              fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
     );
