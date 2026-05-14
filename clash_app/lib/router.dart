@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-// import 'package:provider/provider.dart';
 import 'screens/base_detail/base_detail_screen.dart';
 
 import 'screens/auth/login_screen.dart';
@@ -10,7 +9,6 @@ import 'screens/home/home_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/saved/saved_screen.dart';
 import 'screens/submit_base/submit_base_screen.dart';
-// import 'state/auth_state.dart';
 import 'widgets/main_scaffold.dart';
 
 /// Route name constants — use these instead of raw strings.
