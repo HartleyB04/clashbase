@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'base_type.dart';
+import 'package:clash_app/models/base_type.dart';
+import 'package:clash_app/models/village_type.dart';
 
 /// A base layout shared by a user.
 class Base {
@@ -9,6 +10,7 @@ class Base {
   final String title;
   final String? description;
   final int townHallLevel;
+  final VillageType villageType;
   final BaseType baseType;
   final String imageUrl;
   final String copyLink;
@@ -25,6 +27,7 @@ class Base {
     required this.title,
     this.description,
     required this.townHallLevel,
+    required this.villageType,
     required this.baseType,
     required this.imageUrl,
     required this.copyLink,
@@ -44,6 +47,7 @@ class Base {
       title: json['title'] as String,
       description: json['description'] as String?,
       townHallLevel: (json['townHallLevel'] as num).toInt(),
+      villageType: VillageType.fromString(json['villageType'] as String? ?? 'home'),
       baseType: BaseType.fromString(json['baseType'] as String),
       imageUrl: json['imageUrl'] as String,
       copyLink: json['copyLink'] as String,
@@ -64,6 +68,7 @@ class Base {
       'title': title,
       'description': description,
       'townHallLevel': townHallLevel,
+      'villageType': villageType.name,
       'baseType': baseType.name,
       'imageUrl': imageUrl,
       'copyLink': copyLink,
@@ -80,6 +85,7 @@ class Base {
     String? title,
     String? description,
     int? townHallLevel,
+    VillageType? villageType,
     BaseType? baseType,
     String? imageUrl,
     String? copyLink,
@@ -95,6 +101,7 @@ class Base {
       title: title ?? this.title,
       description: description ?? this.description,
       townHallLevel: townHallLevel ?? this.townHallLevel,
+      villageType: villageType ?? this.villageType,
       baseType: baseType ?? this.baseType,
       imageUrl: imageUrl ?? this.imageUrl,
       copyLink: copyLink ?? this.copyLink,

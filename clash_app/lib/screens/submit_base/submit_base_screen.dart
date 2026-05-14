@@ -1,6 +1,460 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
-class SubmitBaseScreen extends StatelessWidget {
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
+import 'package:clash_app/models/base.dart';
+import 'package:clash_app/models/base_type.dart';
+import 'package:clash_app/models/village_type.dart';
+import 'package:clash_app/services/storage_service.dart';
+import 'package:clash_app/state/auth_state.dart';
+import 'package:clash_app/state/base_state.dart';
+import 'package:clash_app/utils/constants.dart';
+import 'package:clash_app/utils/validators.dart';
+
+class SubmitBaseScreen extends StatefulWidget {
   const SubmitBaseScreen({super.key});
+
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: Text('Submit')));
+  State<SubmitBaseScreen> createState() => _SubmitBaseScreenState();
+}
+
+class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _linkController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _tagController = TextEditingController();
+  final _storageService = StorageService();
+  final _imagePicker = ImagePicker();
+
+  File? _selectedImage;
+  bool _isSubmitting = false;
+  int? _detectedTownHall;
+  BaseType _selectedType = BaseType.war;
+  VillageType _selectedVillage = VillageType.home;
+  final List<String> _tags = [];
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _linkController.dispose();
+    _descriptionController.dispose();
+    _tagController.dispose();
+    super.dispose();
+  }
+
+  /// Listens to link field changes to auto-detect town hall level.
+  void _onLinkChanged(String value) {
+    final detected = Validators.parseTownHallLevel(value);
+    if (detected != _detectedTownHall) {
+      setState(() => _detectedTownHall = detected);
+    }
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1080,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      setState(() => _selectedImage = File(picked.path));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not access camera or gallery.')),
+      );
+    }
+  }
+
+  void _showImageSourceSheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take a photo'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _addTag(String tag) {
+    final cleaned = tag.trim().toLowerCase();
+    if (cleaned.isEmpty) return;
+    if (_tags.contains(cleaned)) return;
+    if (_tags.length >= 5) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Maximum 5 tags allowed.')),
+      );
+      return;
+    }
+    setState(() {
+      _tags.add(cleaned);
+      _tagController.clear();
+    });
+  }
+
+  void _removeTag(String tag) {
+    setState(() => _tags.remove(tag));
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final imageError = Validators.imageFile(_selectedImage);
+    if (imageError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(imageError),
+          backgroundColor: AppColours.error,
+        ),
+      );
+      return;
+    }
+
+    if (_detectedTownHall == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not detect Town Hall level from link. Check the link is correct.'),
+          backgroundColor: AppColours.error,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final user = context.read<AuthState>().currentUser!;
+
+      // Upload image to Cloudinary.
+      final imageUrl = await _storageService.uploadBaseImage(_selectedImage!);
+
+      final base = Base(
+        baseId: const Uuid().v4(),
+        authorId: user.uid,
+        authorName: user.displayName,
+        title: _titleController.text.trim(),
+        description: _descriptionController.text.trim().isEmpty
+            ? null
+            : _descriptionController.text.trim(),
+        townHallLevel: _detectedTownHall!,
+        villageType: _selectedVillage,
+        baseType: _selectedType,
+        imageUrl: imageUrl,
+        copyLink: _linkController.text.trim(),
+        upvoteCount: 0,
+        saveCount: 0,
+        tags: _tags,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      if (!mounted) return;
+      final error = await context.read<BaseState>().submitBase(base);
+
+      if (!mounted) return;
+
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error),
+            backgroundColor: AppColours.error,
+          ),
+        );
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Base submitted successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      context.go('/home');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to submit: ${e.toString()}'),
+          backgroundColor: AppColours.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Submit base')),
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildImagePicker(),
+                  const SizedBox(height: 20),
+                  _buildLinkField(),
+                  const SizedBox(height: 12),
+                  _buildTownHallIndicator(),
+                  const SizedBox(height: 16),
+                  _buildTitleField(),
+                  const SizedBox(height: 16),
+                  _buildVillageTypeSelector(),
+                  const SizedBox(height: 16),
+                  _buildBaseTypeDropdown(),
+                  const SizedBox(height: 16),
+                  _buildDescriptionField(),
+                  const SizedBox(height: 16),
+                  _buildTagsField(),
+                  const SizedBox(height: 32),
+                  _buildSubmitButton(),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+          if (_isSubmitting) _buildLoadingOverlay(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImagePicker() {
+    return GestureDetector(
+      onTap: _showImageSourceSheet,
+      child: Container(
+        height: 200,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: _selectedImage != null
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.file(
+                  _selectedImage!,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                ),
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add_photo_alternate_outlined,
+                      size: 48, color: Colors.grey.shade400),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Add base screenshot',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tap to choose from camera or gallery',
+                    style: TextStyle(
+                        fontSize: 12, color: Colors.grey.shade400),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _buildLinkField() {
+    return TextFormField(
+      controller: _linkController,
+      onChanged: _onLinkChanged,
+      decoration: const InputDecoration(
+        labelText: 'Base link',
+        hintText: 'https://link.clashofclans.com/en/?action=OpenLayout&id=...',
+        prefixIcon: Icon(Icons.link),
+        helperText: 'Copy from in-game → Share → Copy Link',
+      ),
+      validator: Validators.cocLink,
+      keyboardType: TextInputType.url,
+    );
+  }
+
+  Widget _buildTownHallIndicator() {
+    if (_detectedTownHall == null) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: townHallColour(_detectedTownHall!).withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: townHallColour(_detectedTownHall!).withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle,
+              color: townHallColour(_detectedTownHall!), size: 18),
+          const SizedBox(width: 8),
+          Text(
+            'Town Hall $_detectedTownHall detected',
+            style: TextStyle(
+              color: townHallColour(_detectedTownHall!),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTitleField() {
+    return TextFormField(
+      controller: _titleController,
+      decoration: const InputDecoration(
+        labelText: 'Base title',
+        hintText: 'e.g. Anti 3-star War Base',
+        prefixIcon: Icon(Icons.title),
+      ),
+      validator: Validators.title,
+      maxLength: 60,
+    );
+  }
+
+  Widget _buildVillageTypeSelector() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Village type',
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: Colors.grey.shade600)),
+        const SizedBox(height: 8),
+        SegmentedButton<VillageType>(
+          segments: VillageType.values
+              .map((v) => ButtonSegment(value: v, label: Text(v.label)))
+              .toList(),
+          selected: {_selectedVillage},
+          onSelectionChanged: (s) =>
+              setState(() => _selectedVillage = s.first),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBaseTypeDropdown() {
+    return DropdownButtonFormField<BaseType>(
+      initialValue: _selectedType,
+      decoration: const InputDecoration(
+        labelText: 'Base type',
+        prefixIcon: Icon(Icons.shield_outlined),
+      ),
+      items: BaseType.values
+          .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
+          .toList(),
+      onChanged: (v) => setState(() => _selectedType = v!),
+    );
+  }
+
+  Widget _buildDescriptionField() {
+    return TextFormField(
+      controller: _descriptionController,
+      maxLines: 3,
+      maxLength: 300,
+      decoration: const InputDecoration(
+        labelText: 'Description (optional)',
+        hintText: 'Describe your base strategy...',
+        prefixIcon: Icon(Icons.description_outlined),
+        alignLabelWithHint: true,
+      ),
+    );
+  }
+
+  Widget _buildTagsField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: _tagController,
+          decoration: InputDecoration(
+            labelText: 'Tags (optional, max 5)',
+            hintText: 'e.g. anti-3star',
+            prefixIcon: const Icon(Icons.tag),
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.add),
+              onPressed: () => _addTag(_tagController.text),
+            ),
+          ),
+          onFieldSubmitted: _addTag,
+        ),
+        if (_tags.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            children: _tags
+                .map((tag) => Chip(
+                      label: Text(tag),
+                      onDeleted: () => _removeTag(tag),
+                      deleteIcon: const Icon(Icons.close, size: 16),
+                    ))
+                .toList(),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return ElevatedButton.icon(
+      onPressed: _isSubmitting ? null : _submit,
+      icon: const Icon(Icons.upload),
+      label: const Text('Submit base'),
+    );
+  }
+
+  Widget _buildLoadingOverlay() {
+    return Container(
+      color: Colors.black45,
+      child: const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Uploading base...'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
