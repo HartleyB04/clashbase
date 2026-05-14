@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-// import 'package:provider/provider.dart';
+import 'screens/base_detail/base_detail_screen.dart';
 
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
@@ -9,7 +9,6 @@ import 'screens/home/home_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/saved/saved_screen.dart';
 import 'screens/submit_base/submit_base_screen.dart';
-// import 'state/auth_state.dart';
 import 'widgets/main_scaffold.dart';
 
 /// Route name constants — use these instead of raw strings.
@@ -50,6 +49,7 @@ class AppRouter {
       routes: [
         GoRoute(path: AppRoutes.login,    builder: (_, _) => const LoginScreen()),
         GoRoute(path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
+        GoRoute(path: AppRoutes.baseDetail, builder: (_, state) => BaseDetailScreen(baseId: state.pathParameters['id']!,),),
         ShellRoute(
           builder: (context, state, child) => MainScaffold(child: child),
           routes: [

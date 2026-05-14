@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import '../models/base.dart';
-import '../models/base_type.dart';
-import '../services/base_service.dart';
+import 'package:clash_app/models/base.dart';
+import 'package:clash_app/models/base_type.dart';
+import 'package:clash_app/models/village_type.dart';
+import 'package:clash_app/services/base_service.dart';
 
 /// Sort options for the base browse list.
 enum SortOption { newest, mostUpvoted, mostSaved }
@@ -22,6 +23,7 @@ class BaseState extends ChangeNotifier {
 
   int? _selectedTownHall;
   BaseType? _selectedType;
+  VillageType? _selectedVillage;
   SortOption _sortBy = SortOption.newest;
 
   StreamSubscription<List<Base>>? _basesSubscription;
@@ -39,6 +41,7 @@ class BaseState extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   int? get selectedTownHall => _selectedTownHall;
   BaseType? get selectedType => _selectedType;
+  VillageType? get selectedVillage => _selectedVillage;
   SortOption get sortBy => _sortBy;
 
   bool isUpvoted(String baseId) => _upvotedBaseIds.contains(baseId);
@@ -101,6 +104,20 @@ class BaseState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets the active village type filter and reapplies filters.
+  /// If switching to Builder Base and a TH level above 10 was selected,
+  /// the TH filter is also cleared since Builder Base only goes to BH10.
+  void setVillageFilter(VillageType? village) {
+    _selectedVillage = village;
+    if (village == VillageType.builder &&
+        _selectedTownHall != null &&
+        _selectedTownHall! > 10) {
+      _selectedTownHall = null;
+    }
+    _applyFilters();
+    notifyListeners();
+  }
+
   /// Sets the sort order and reapplies filters.
   void setSortOption(SortOption option) {
     _sortBy = option;
@@ -112,6 +129,7 @@ class BaseState extends ChangeNotifier {
   void clearFilters() {
     _selectedTownHall = null;
     _selectedType = null;
+    _selectedVillage = null;
     _sortBy = SortOption.newest;
     _applyFilters();
     notifyListeners();
@@ -120,8 +138,12 @@ class BaseState extends ChangeNotifier {
   void _applyFilters() {
     var result = List<Base>.from(_allBases);
 
+    if (_selectedVillage != null) {
+      result = result.where((b) => b.villageType == _selectedVillage).toList();
+    }
     if (_selectedTownHall != null) {
-      result = result.where((b) => b.townHallLevel == _selectedTownHall).toList();
+      result =
+          result.where((b) => b.townHallLevel == _selectedTownHall).toList();
     }
     if (_selectedType != null) {
       result = result.where((b) => b.baseType == _selectedType).toList();
@@ -152,7 +174,8 @@ class BaseState extends ChangeNotifier {
   }
 
   /// Updates an existing base. Returns null on success, error string on failure.
-  Future<String?> updateBase(String baseId, Map<String, dynamic> updates) async {
+  Future<String?> updateBase(
+      String baseId, Map<String, dynamic> updates) async {
     try {
       await _baseService.updateBase(baseId, updates);
       return null;
