@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'base_type.dart';
+import 'package:clash_app/models/base_type.dart';
+import 'package:clash_app/models/village_type.dart';
 
 /// A base layout shared by a user.
 class Base {
@@ -8,7 +9,9 @@ class Base {
   final String authorName;
   final String title;
   final String? description;
+  final String? clanCastle;
   final int townHallLevel;
+  final VillageType villageType;
   final BaseType baseType;
   final String imageUrl;
   final String copyLink;
@@ -24,7 +27,9 @@ class Base {
     required this.authorName,
     required this.title,
     this.description,
+    this.clanCastle,
     required this.townHallLevel,
+    required this.villageType,
     required this.baseType,
     required this.imageUrl,
     required this.copyLink,
@@ -43,7 +48,9 @@ class Base {
       authorName: json['authorName'] as String? ?? 'Unknown',
       title: json['title'] as String,
       description: json['description'] as String?,
+      clanCastle: json['clanCastle'] as String?,
       townHallLevel: (json['townHallLevel'] as num).toInt(),
+      villageType: VillageType.fromString(json['villageType'] as String? ?? 'home'),
       baseType: BaseType.fromString(json['baseType'] as String),
       imageUrl: json['imageUrl'] as String,
       copyLink: json['copyLink'] as String,
@@ -63,7 +70,9 @@ class Base {
       'authorName': authorName,
       'title': title,
       'description': description,
+      'clanCastle': clanCastle,
       'townHallLevel': townHallLevel,
+      'villageType': villageType.name,
       'baseType': baseType.name,
       'imageUrl': imageUrl,
       'copyLink': copyLink,
@@ -79,7 +88,9 @@ class Base {
   Base copyWith({
     String? title,
     String? description,
+    String? clanCastle,
     int? townHallLevel,
+    VillageType? villageType,
     BaseType? baseType,
     String? imageUrl,
     String? copyLink,
@@ -94,7 +105,9 @@ class Base {
       authorName: authorName,
       title: title ?? this.title,
       description: description ?? this.description,
+      clanCastle: clanCastle ?? this.clanCastle,
       townHallLevel: townHallLevel ?? this.townHallLevel,
+      villageType: villageType ?? this.villageType,
       baseType: baseType ?? this.baseType,
       imageUrl: imageUrl ?? this.imageUrl,
       copyLink: copyLink ?? this.copyLink,
