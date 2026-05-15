@@ -72,9 +72,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = _profileUser!;
     final baseState = context.watch<BaseState>();
 
+    // Compute stats from real data once bases are loaded.
+    // The stored user.baseCount / user.totalUpvotes are never incremented,
+    // so we derive them from the actual base list instead.
+    final basesLoaded = !baseState.userBasesLoading;
+    final liveBaseCount =
+        basesLoaded ? baseState.userBases.length : null;
+    final liveTotalUpvotes = basesLoaded
+        ? baseState.userBases.fold(0, (sum, b) => sum + b.upvoteCount)
+        : null;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isOwnProfile ? 'Profile' : user.displayName),
+        title: Text(
+          _isOwnProfile ? 'Profile' : "${user.username}'s Profile",
+        ),
         centerTitle: false,
         actions: [
           if (_isOwnProfile)
@@ -90,7 +102,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: _ProfileHeader(user: user, isOwnProfile: _isOwnProfile),
+              child: _ProfileHeader(
+                user: user,
+                isOwnProfile: _isOwnProfile,
+                liveBaseCount: liveBaseCount,
+                liveTotalUpvotes: liveTotalUpvotes,
+              ),
             ),
             _BasesSection(
               isOwnProfile: _isOwnProfile,
@@ -110,10 +127,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
 // ---------------------------------------------------------------------------
 
 class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.user, required this.isOwnProfile});
+  const _ProfileHeader({
+    required this.user,
+    required this.isOwnProfile,
+    required this.liveBaseCount,
+    required this.liveTotalUpvotes,
+  });
 
   final AppUser user;
   final bool isOwnProfile;
+  // null while bases are still loading — shows '--' placeholder.
+  final int? liveBaseCount;
+  final int? liveTotalUpvotes;
 
   @override
   Widget build(BuildContext context) {
@@ -176,13 +201,14 @@ class _ProfileHeader extends StatelessWidget {
             children: [
               _StatChip(
                 icon: Icons.layers_rounded,
-                label: '${user.baseCount}',
+                label: liveBaseCount != null ? '$liveBaseCount' : '--',
                 sublabel: 'Bases',
               ),
               const SizedBox(width: 12),
               _StatChip(
                 icon: Icons.arrow_upward_rounded,
-                label: '${user.totalUpvotes}',
+                label:
+                    liveTotalUpvotes != null ? '$liveTotalUpvotes' : '--',
                 sublabel: 'Upvotes',
                 color: AppColours.gold,
               ),

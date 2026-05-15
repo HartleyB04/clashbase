@@ -238,21 +238,36 @@ class BaseState extends ChangeNotifier {
     }
   }
 
-  /// Updates an existing base. Returns null on success, error string on failure.
+  /// Updates an existing base. Fetches the fresh doc afterwards so all
+  /// in-memory lists reflect the new values immediately.
   Future<String?> updateBase(
       String baseId, Map<String, dynamic> updates) async {
     try {
       await _baseService.updateBase(baseId, updates);
+      final updated = await _baseService.fetchBase(baseId);
+      if (updated != null) {
+        _patchInList(_allBases, baseId, (_) => updated);
+        _patchInList(_userBases, baseId, (_) => updated);
+        _patchInList(_savedBases, baseId, (_) => updated);
+        _applyFilters();
+        notifyListeners();
+      }
       return null;
     } catch (_) {
       return 'Failed to update base. Please try again.';
     }
   }
 
-  /// Deletes a base and its associated storage image.
+  /// Deletes a base and removes it from all in-memory lists immediately.
   Future<String?> deleteBase(String baseId) async {
     try {
       await _baseService.deleteBase(baseId);
+      _allBases.removeWhere((b) => b.baseId == baseId);
+      _userBases.removeWhere((b) => b.baseId == baseId);
+      _savedBases.removeWhere((b) => b.baseId == baseId);
+      _savedBaseIds.remove(baseId);
+      _applyFilters();
+      notifyListeners();
       return null;
     } catch (_) {
       return 'Failed to delete base. Please try again.';
@@ -314,14 +329,19 @@ class BaseState extends ChangeNotifier {
     }
   }
 
+  /// Applies [updater] to the first base matching [baseId] in [list].
+  void _patchInList(List<Base> list, String baseId, Base Function(Base) updater) {
+    final i = list.indexWhere((b) => b.baseId == baseId);
+    if (i != -1) list[i] = updater(list[i]);
+  }
+
+  /// Updates the upvote count in every in-memory list that holds [baseId].
   void _updateBaseCount(String baseId, {int upvoteDelta = 0}) {
-    final index = _allBases.indexWhere((b) => b.baseId == baseId);
-    if (index != -1) {
-      _allBases[index] = _allBases[index].copyWith(
-        upvoteCount: _allBases[index].upvoteCount + upvoteDelta,
-      );
-      _applyFilters();
-    }
+    Base patch(Base b) => b.copyWith(upvoteCount: b.upvoteCount + upvoteDelta);
+    _patchInList(_allBases, baseId, patch);
+    _patchInList(_userBases, baseId, patch);
+    _patchInList(_savedBases, baseId, patch);
+    _applyFilters();
   }
 
   /// Clears the current error message.
