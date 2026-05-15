@@ -48,6 +48,7 @@ dependencies:
 
   # Device services
   image_picker: ^1.1.2
+  url_launcher: ^6.3.0
 
   # UI utilities
   google_fonts: ^6.2.1

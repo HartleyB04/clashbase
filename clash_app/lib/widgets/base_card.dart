@@ -1,14 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import 'package:clash_app/models/base.dart';
 import 'package:clash_app/models/base_type.dart';
-import 'package:clash_app/state/auth_state.dart';
-import 'package:clash_app/state/base_state.dart';
-import 'package:clash_app/utils/constants.dart';
+import 'package:clash_app/widgets/base_action_buttons.dart';
 import 'package:clash_app/widgets/th_badge.dart';
 
 /// A card representing a single [Base] layout.
@@ -86,9 +83,9 @@ class BaseCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
               child: Row(
                 children: [
-                  _UpvoteButton(base: base),
+                  UpvoteButton(base: base),
                   const SizedBox(width: 4),
-                  _SaveButton(base: base),
+                  SaveButton(base: base),
                   const Spacer(),
                   _AuthorTimestamp(base: base),
                 ],
@@ -154,106 +151,6 @@ class _TypePill extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSecondaryContainer,
               fontWeight: FontWeight.w600,
             ),
-      ),
-    );
-  }
-}
-
-/// Upvote button wired to [BaseState.toggleUpvote].
-///
-/// Reads uid from [AuthState.currentUser] — button is inert when logged out.
-class _UpvoteButton extends StatelessWidget {
-  const _UpvoteButton({required this.base});
-
-  final Base base;
-
-  @override
-  Widget build(BuildContext context) {
-    final baseState = context.watch<BaseState>();
-    final uid = context.watch<AuthState>().currentUser?.uid;
-    final isUpvoted = baseState.isUpvoted(base.baseId);
-
-    return _CountButton(
-      icon: isUpvoted
-          ? Icons.arrow_upward_rounded
-          : Icons.arrow_upward_outlined,
-      count: base.upvoteCount,
-      active: isUpvoted,
-      activeColor: AppColours.gold, // reuse gold from existing palette
-      onTap: uid == null
-          ? null
-          // BaseState.toggleUpvote(baseId, userId) — matches actual signature
-          : () => baseState.toggleUpvote(base.baseId, uid),
-    );
-  }
-}
-
-/// Save button wired to [BaseState.toggleSave].
-class _SaveButton extends StatelessWidget {
-  const _SaveButton({required this.base});
-
-  final Base base;
-
-  @override
-  Widget build(BuildContext context) {
-    final baseState = context.watch<BaseState>();
-    final uid = context.watch<AuthState>().currentUser?.uid;
-    final isSaved = baseState.isSaved(base.baseId);
-
-    return _CountButton(
-      icon: isSaved
-          ? Icons.bookmark_rounded
-          : Icons.bookmark_outline_rounded,
-      count: base.saveCount,
-      active: isSaved,
-      activeColor: AppColours.accent, // reuse accent blue from existing palette
-      onTap: uid == null
-          ? null
-          : () => baseState.toggleSave(base.baseId, uid),
-    );
-  }
-}
-
-class _CountButton extends StatelessWidget {
-  const _CountButton({
-    required this.icon,
-    required this.count,
-    required this.active,
-    required this.activeColor,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final int count;
-  final bool active;
-  final Color activeColor;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active
-        ? activeColor
-        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 3),
-            Text(
-              '$count',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-          ],
-        ),
       ),
     );
   }

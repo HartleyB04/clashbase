@@ -303,7 +303,75 @@ void main() {
     });
   });
 
-group('BaseState.clearError', () {
+  group('BaseState.clearInteractions', () {
+    setUp(() {
+      when(mockBaseService.basesStream()).thenAnswer((_) => const Stream.empty());
+      when(mockBaseService.getUpvotedBaseIds(any))
+          .thenAnswer((_) async => {'base-1', 'base-2'});
+      when(mockBaseService.getSavedBaseIds(any))
+          .thenAnswer((_) async => {'base-3'});
+      baseState = BaseState(baseService: mockBaseService);
+    });
+
+    test('clears upvoted and saved sets', () async {
+      await baseState.loadUserInteractions('user-1');
+      expect(baseState.isUpvoted('base-1'), true);
+      expect(baseState.isSaved('base-3'), true);
+
+      baseState.clearInteractions();
+
+      expect(baseState.isUpvoted('base-1'), false);
+      expect(baseState.isSaved('base-3'), false);
+    });
+
+    test('notifies listeners on clear', () async {
+      await baseState.loadUserInteractions('user-1');
+
+      var notified = false;
+      baseState.addListener(() => notified = true);
+      baseState.clearInteractions();
+
+      expect(notified, true);
+    });
+
+    test('safe to call when already empty', () {
+      expect(() => baseState.clearInteractions(), returnsNormally);
+    });
+  });
+
+  group('BaseState.fetchBase', () {
+    final cached = makeBase(id: 'cached-1');
+
+    setUp(() {
+      when(mockBaseService.basesStream())
+          .thenAnswer((_) => Stream.value([cached]));
+      when(mockBaseService.fetchBase(any))
+          .thenAnswer((_) async => makeBase(id: 'remote-1'));
+      baseState = BaseState(baseService: mockBaseService);
+      baseState.startListening();
+    });
+
+    test('returns base from in-memory cache without hitting service', () async {
+      final result = await baseState.fetchBase('cached-1');
+      expect(result?.baseId, 'cached-1');
+      verifyNever(mockBaseService.fetchBase(any));
+    });
+
+    test('falls back to service when base not in cache', () async {
+      final result = await baseState.fetchBase('remote-1');
+      expect(result?.baseId, 'remote-1');
+      verify(mockBaseService.fetchBase('remote-1')).called(1);
+    });
+
+    test('returns null when service returns null', () async {
+      when(mockBaseService.fetchBase('missing'))
+          .thenAnswer((_) async => null);
+      final result = await baseState.fetchBase('missing');
+      expect(result, isNull);
+    });
+  });
+
+  group('BaseState.clearError', () {
     test('clears error message', () async {
       when(mockBaseService.basesStream())
           .thenAnswer((_) => Stream.error(Exception('fail')));
