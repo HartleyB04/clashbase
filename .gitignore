@@ -1,2 +1,14 @@
+# AI / local tooling
+.claude/
+
+# VS Code local settings
+.vscode/
+
+# macOS
 .DS_Store
+
+# mil 
 clash_app/firestore.rules
+
+
+
