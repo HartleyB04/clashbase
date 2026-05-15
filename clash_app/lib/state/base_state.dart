@@ -101,17 +101,30 @@ class BaseState extends ChangeNotifier {
   }
 
   /// Fetches the full [Base] objects for every base the user has saved.
+  /// Re-fetches the saved ID set first so the list is always current.
   Future<void> loadSavedBases(String uid) async {
     _savedBasesLoading = true;
     notifyListeners();
     try {
-      _savedBases = await _baseService.fetchSavedBases(uid);
+      // Refresh the ID set (no composite index needed — single where clause).
+      _savedBaseIds = await _baseService.getSavedBaseIds(uid);
+      // Fetch each base (cache-first via fetchBase).
+      final results = await Future.wait(
+        _savedBaseIds.map((id) => _baseService.fetchBase(id)),
+      );
+      _savedBases = results.whereType<Base>().toList();
     } catch (_) {
       // Non-fatal — keep whatever was loaded before.
     }
     _savedBasesLoading = false;
     notifyListeners();
   }
+
+  /// Returns the live [Base] from the in-memory list, or null if not loaded.
+  Base? getBase(String baseId) => _allBases.cast<Base?>().firstWhere(
+        (b) => b?.baseId == baseId,
+        orElse: () => null,
+      );
 
   /// Returns a [Base] by ID, using the in-memory cache when available.
   Future<Base?> fetchBase(String baseId) async {
