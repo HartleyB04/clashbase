@@ -88,6 +88,23 @@ class BaseState extends ChangeNotifier {
     }
   }
 
+  /// Clears all user interaction sets — call on sign-out.
+  void clearInteractions() {
+    _upvotedBaseIds = {};
+    _savedBaseIds = {};
+    notifyListeners();
+  }
+
+  /// Returns a [Base] by ID, using the in-memory cache when available.
+  Future<Base?> fetchBase(String baseId) async {
+    final cached = _allBases.cast<Base?>().firstWhere(
+      (b) => b?.baseId == baseId,
+      orElse: () => null,
+    );
+    if (cached != null) return cached;
+    return _baseService.fetchBase(baseId);
+  }
+
   // ── Filtering ─────────────────────────────────────────────────────────────
 
   /// Sets the active town hall filter and reapplies filters.

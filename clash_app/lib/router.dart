@@ -1,10 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'screens/base_detail/base_detail_screen.dart';
 
+import 'models/base.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/base_detail/base_detail_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/saved/saved_screen.dart';
@@ -49,7 +50,23 @@ class AppRouter {
       routes: [
         GoRoute(path: AppRoutes.login,    builder: (_, _) => const LoginScreen()),
         GoRoute(path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
-        GoRoute(path: AppRoutes.baseDetail, builder: (_, state) => BaseDetailScreen(baseId: state.pathParameters['id']!,),),
+        GoRoute(
+          path: AppRoutes.baseDetail,
+          builder: (_, state) =>
+              BaseDetailScreen(baseId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: AppRoutes.editBase,
+          builder: (_, state) => SubmitBaseScreen(
+            existingBase: state.extra as Base?,
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.publicProfile,
+          builder: (_, state) => ProfileScreen(
+            viewUid: state.pathParameters['uid'],
+          ),
+        ),
         ShellRoute(
           builder: (context, state, child) => MainScaffold(child: child),
           routes: [

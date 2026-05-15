@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -41,17 +43,27 @@ class _AppWithAuth extends StatefulWidget {
 }
 
 class _AppWithAuthState extends State<_AppWithAuth> {
+  late final StreamSubscription<User?> _authSub;
+
   @override
   void initState() {
     super.initState();
     final authState = context.read<AuthState>();
     final baseState = context.read<BaseState>();
-    FirebaseAuth.instance.authStateChanges().listen((user) {
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
       if (user != null) {
         authState.loadUser(user.uid);
         baseState.loadUserInteractions(user.uid);
+      } else {
+        baseState.clearInteractions();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _authSub.cancel();
+    super.dispose();
   }
 
   @override
