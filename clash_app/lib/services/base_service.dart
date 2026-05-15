@@ -41,6 +41,15 @@ class BaseService {
     return Base.fromJson(doc.data()!);
   }
 
+  /// Fetches all bases submitted by [uid], sorted newest first.
+  Future<List<Base>> fetchBasesByAuthor(String uid) async {
+    final snap =
+        await _bases.where('authorId', isEqualTo: uid).get();
+    final list = snap.docs.map((d) => Base.fromJson(d.data())).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
   /// Returns the set of base IDs that [uid] has upvoted.
   Future<Set<String>> getUpvotedBaseIds(String uid) async {
     final snap = await _firestore

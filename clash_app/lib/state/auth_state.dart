@@ -80,6 +80,15 @@ class AuthState extends ChangeNotifier {
     }
   }
 
+  /// Fetches any user's public profile by UID.
+  Future<AppUser?> fetchUser(String uid) async {
+    try {
+      return await _authService.getUser(uid);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Clears the current error message.
   void clearError() {
     _errorMessage = null;

@@ -15,12 +15,14 @@ class BaseState extends ChangeNotifier {
   List<Base> _allBases = [];
   List<Base> _filteredBases = [];
   List<Base> _savedBases = [];
+  List<Base> _userBases = [];
   Set<String> _upvotedBaseIds = {};
   Set<String> _savedBaseIds = {};
   Base? _selectedBase;
 
   bool _isLoading = false;
   bool _savedBasesLoading = false;
+  bool _userBasesLoading = false;
   String? _errorMessage;
 
   int? _selectedTownHall;
@@ -37,11 +39,13 @@ class BaseState extends ChangeNotifier {
 
   List<Base> get bases => _filteredBases;
   List<Base> get savedBases => _savedBases;
+  List<Base> get userBases => _userBases;
   Set<String> get upvotedBaseIds => _upvotedBaseIds;
   Set<String> get savedBaseIds => _savedBaseIds;
   Base? get selectedBase => _selectedBase;
   bool get isLoading => _isLoading;
   bool get savedBasesLoading => _savedBasesLoading;
+  bool get userBasesLoading => _userBasesLoading;
   String? get errorMessage => _errorMessage;
   int? get selectedTownHall => _selectedTownHall;
   BaseType? get selectedType => _selectedType;
@@ -117,6 +121,19 @@ class BaseState extends ChangeNotifier {
       // Non-fatal — keep whatever was loaded before.
     }
     _savedBasesLoading = false;
+    notifyListeners();
+  }
+
+  /// Fetches all bases submitted by [uid], most recent first.
+  Future<void> loadUserBases(String uid) async {
+    _userBasesLoading = true;
+    notifyListeners();
+    try {
+      _userBases = await _baseService.fetchBasesByAuthor(uid);
+    } catch (_) {
+      // Non-fatal.
+    }
+    _userBasesLoading = false;
     notifyListeners();
   }
 
