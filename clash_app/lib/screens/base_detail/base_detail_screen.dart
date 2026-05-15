@@ -147,37 +147,46 @@ class _DetailAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverAppBar(
-      expandedHeight: 260,
+      expandedHeight: 280,
       pinned: true,
+      backgroundColor: Colors.white,
+      foregroundColor: AppColours.primary,
       flexibleSpace: FlexibleSpaceBar(
-        background: Stack(
-          fit: StackFit.expand,
-          children: [
-            CachedNetworkImage(
-              imageUrl: base.imageUrl,
-              fit: BoxFit.cover,
-              errorWidget: (_, _, _) => Container(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: const Icon(Icons.broken_image_rounded, size: 48),
+        background: Builder(
+          builder: (context) {
+            final topPad =
+                MediaQuery.of(context).padding.top + kToolbarHeight;
+            return Container(
+              color: Colors.white,
+              padding: EdgeInsets.fromLTRB(12, topPad, 12, 0),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(12),
+                      ),
+                      child: CachedNetworkImage(
+                        imageUrl: base.imageUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => Container(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          child: const Icon(
+                              Icons.broken_image_rounded, size: 48),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // TH badge pinned to bottom-left of the image area
+                  Positioned(
+                    bottom: 10,
+                    left: 10,
+                    child: ThBadge(level: base.townHallLevel),
+                  ),
+                ],
               ),
-            ),
-            // Gradient to keep back button readable over bright images
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.center,
-                  colors: [Colors.black54, Colors.transparent],
-                ),
-              ),
-            ),
-            // TH badge pinned to bottom-left
-            Positioned(
-              bottom: 12,
-              left: 16,
-              child: ThBadge(level: base.townHallLevel),
-            ),
-          ],
+            );
+          },
         ),
       ),
       actions: [
