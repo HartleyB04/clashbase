@@ -3,10 +3,10 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i3;
+import 'dart:async' as _i4;
 
-import 'package:clash_app/models/base.dart' as _i4;
-import 'package:clash_app/services/base_service.dart' as _i2;
+import 'package:clash_app/models/base.dart' as _i2;
+import 'package:clash_app/services/base_service.dart' as _i3;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -24,84 +24,99 @@ import 'package:mockito/mockito.dart' as _i1;
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
+class _FakeBase_0 extends _i1.SmartFake implements _i2.Base {
+  _FakeBase_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [BaseService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockBaseService extends _i1.Mock implements _i2.BaseService {
+class MockBaseService extends _i1.Mock implements _i3.BaseService {
   MockBaseService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Stream<List<_i4.Base>> basesStream() =>
+  _i4.Stream<List<_i2.Base>> basesStream() =>
       (super.noSuchMethod(
             Invocation.method(#basesStream, []),
-            returnValue: _i3.Stream<List<_i4.Base>>.empty(),
+            returnValue: _i4.Stream<List<_i2.Base>>.empty(),
           )
-          as _i3.Stream<List<_i4.Base>>);
+          as _i4.Stream<List<_i2.Base>>);
 
   @override
-  _i3.Future<void> createBase(_i4.Base? base) =>
+  _i4.Future<_i2.Base> getBase(String? baseId) =>
+      (super.noSuchMethod(
+            Invocation.method(#getBase, [baseId]),
+            returnValue: _i4.Future<_i2.Base>.value(
+              _FakeBase_0(this, Invocation.method(#getBase, [baseId])),
+            ),
+          )
+          as _i4.Future<_i2.Base>);
+
+  @override
+  _i4.Future<void> createBase(_i2.Base? base) =>
       (super.noSuchMethod(
             Invocation.method(#createBase, [base]),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 
   @override
-  _i3.Future<void> updateBase(String? baseId, Map<String, dynamic>? updates) =>
+  _i4.Future<void> updateBase(String? baseId, Map<String, dynamic>? updates) =>
       (super.noSuchMethod(
             Invocation.method(#updateBase, [baseId, updates]),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 
   @override
-  _i3.Future<void> deleteBase(String? baseId) =>
+  _i4.Future<void> deleteBase(String? baseId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteBase, [baseId]),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 
   @override
-  _i3.Future<Set<String>> getUpvotedBaseIds(String? uid) =>
+  _i4.Future<Set<String>> getUpvotedBaseIds(String? uid) =>
       (super.noSuchMethod(
             Invocation.method(#getUpvotedBaseIds, [uid]),
-            returnValue: _i3.Future<Set<String>>.value(<String>{}),
+            returnValue: _i4.Future<Set<String>>.value(<String>{}),
           )
-          as _i3.Future<Set<String>>);
+          as _i4.Future<Set<String>>);
 
   @override
-  _i3.Future<Set<String>> getSavedBaseIds(String? uid) =>
+  _i4.Future<Set<String>> getSavedBaseIds(String? uid) =>
       (super.noSuchMethod(
             Invocation.method(#getSavedBaseIds, [uid]),
-            returnValue: _i3.Future<Set<String>>.value(<String>{}),
+            returnValue: _i4.Future<Set<String>>.value(<String>{}),
           )
-          as _i3.Future<Set<String>>);
+          as _i4.Future<Set<String>>);
 
   @override
-  _i3.Future<void> toggleUpvote(
+  _i4.Future<void> toggleUpvote(
     String? baseId,
     String? userId,
     bool? wasUpvoted,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#toggleUpvote, [baseId, userId, wasUpvoted]),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 
   @override
-  _i3.Future<void> toggleSave(String? baseId, String? userId, bool? wasSaved) =>
+  _i4.Future<void> toggleSave(String? baseId, String? userId, bool? wasSaved) =>
       (super.noSuchMethod(
             Invocation.method(#toggleSave, [baseId, userId, wasSaved]),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 }
