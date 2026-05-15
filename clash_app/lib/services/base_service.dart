@@ -19,6 +19,13 @@ class BaseService {
         .map((snap) => snap.docs.map((d) => Base.fromJson(d.data())).toList());
   }
 
+  /// Fetches a single base document by ID.
+  Future<Base> getBase(String baseId) async {
+    final doc = await _bases.doc(baseId).get();
+    if (!doc.exists) throw Exception('Base not found');
+    return Base.fromJson(doc.data()!);
+  }
+
   /// Creates a new base document in Firestore.
   Future<void> createBase(Base base) async {
     await _bases.doc(base.baseId).set(base.toJson());

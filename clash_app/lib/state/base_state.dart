@@ -88,6 +88,16 @@ class BaseState extends ChangeNotifier {
     }
   }
 
+  /// Fetches a single base by ID from Firestore.
+  /// Returns null if not found or on error.
+  Future<Base?> getBase(String baseId) async {
+    try {
+      return await _baseService.getBase(baseId);
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ── Filtering ─────────────────────────────────────────────────────────────
 
   /// Sets the active town hall filter and reapplies filters.
