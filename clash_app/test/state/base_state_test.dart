@@ -386,4 +386,211 @@ void main() {
       expect(baseState.errorMessage, null);
     });
   });
+
+  group('BaseState.loadUserBases', () {
+    setUp(() {
+      when(mockBaseService.basesStream()).thenAnswer((_) => const Stream.empty());
+      when(mockBaseService.fetchBasesByAuthor('user-1')).thenAnswer(
+        (_) async => [
+          makeBase(id: 'a', createdAt: DateTime(2024, 1, 2)),
+          makeBase(id: 'b', createdAt: DateTime(2024, 1, 1)),
+        ],
+      );
+      baseState = BaseState(baseService: mockBaseService);
+    });
+
+    test('populates userBases after loading', () async {
+      await baseState.loadUserBases('user-1');
+      expect(baseState.userBases.length, 2);
+      expect(baseState.userBases.map((b) => b.baseId), containsAll(['a', 'b']));
+    });
+
+    test('sets userBasesLoading to false after loading', () async {
+      await baseState.loadUserBases('user-1');
+      expect(baseState.userBasesLoading, false);
+    });
+
+    test('userBases is empty before loading', () {
+      expect(baseState.userBases, isEmpty);
+    });
+
+    test('non-fatal on service failure — keeps previous list', () async {
+      await baseState.loadUserBases('user-1');
+      expect(baseState.userBases.length, 2);
+
+      when(mockBaseService.fetchBasesByAuthor(any))
+          .thenThrow(Exception('network'));
+      await baseState.loadUserBases('user-1');
+
+      expect(baseState.userBases.length, 2); // unchanged
+      expect(baseState.userBasesLoading, false);
+    });
+  });
+
+  group('BaseState.getBase', () {
+    setUp(() {
+      when(mockBaseService.basesStream())
+          .thenAnswer((_) => Stream.value([makeBase(id: 'live-1')]));
+      baseState = BaseState(baseService: mockBaseService);
+      baseState.startListening();
+    });
+
+    test('returns base from _allBases when present', () {
+      expect(baseState.getBase('live-1')?.baseId, 'live-1');
+    });
+
+    test('returns null when base is not in memory', () {
+      expect(baseState.getBase('missing'), isNull);
+    });
+  });
+
+  group('BaseState.updateBase — patches all lists', () {
+    late Base original;
+    late Base updated;
+
+    setUp(() {
+      original = makeBase(id: '1', upvoteCount: 5);
+      updated = makeBase(id: '1', upvoteCount: 5); // same id, different title possible
+
+      when(mockBaseService.basesStream())
+          .thenAnswer((_) => Stream.value([original]));
+      when(mockBaseService.updateBase(any, any)).thenAnswer((_) async {});
+      when(mockBaseService.fetchBase('1')).thenAnswer((_) async => updated);
+      when(mockBaseService.fetchBasesByAuthor(any))
+          .thenAnswer((_) async => [original]);
+      when(mockBaseService.getSavedBaseIds(any))
+          .thenAnswer((_) async => {'1'});
+      when(mockBaseService.fetchBase('1')).thenAnswer((_) async => updated);
+
+      baseState = BaseState(baseService: mockBaseService);
+      baseState.startListening();
+    });
+
+    test('returns null on success', () async {
+      final error = await baseState.updateBase('1', {'title': 'New'});
+      expect(error, isNull);
+    });
+
+    test('updates base in _allBases (visible via getBase)', () async {
+      await baseState.updateBase('1', {'title': 'New'});
+      expect(baseState.getBase('1')?.baseId, '1');
+      verify(mockBaseService.fetchBase('1')).called(1);
+    });
+
+    test('updates base in userBases', () async {
+      await baseState.loadUserBases('user-1');
+      await baseState.updateBase('1', {'title': 'New'});
+      expect(baseState.userBases.first.baseId, '1');
+    });
+
+    test('returns error string on failure', () async {
+      when(mockBaseService.updateBase(any, any))
+          .thenThrow(Exception('network'));
+      final error = await baseState.updateBase('1', {'title': 'New'});
+      expect(error, isNotNull);
+    });
+  });
+
+  group('BaseState.deleteBase — removes from all lists', () {
+    setUp(() {
+      when(mockBaseService.basesStream())
+          .thenAnswer((_) => Stream.value([makeBase(id: '1')]));
+      when(mockBaseService.deleteBase(any)).thenAnswer((_) async {});
+      when(mockBaseService.fetchBasesByAuthor(any))
+          .thenAnswer((_) async => [makeBase(id: '1')]);
+      when(mockBaseService.getSavedBaseIds(any))
+          .thenAnswer((_) async => {'1'});
+      when(mockBaseService.fetchBase('1'))
+          .thenAnswer((_) async => makeBase(id: '1'));
+
+      baseState = BaseState(baseService: mockBaseService);
+      baseState.startListening();
+    });
+
+    test('returns null on success', () async {
+      final error = await baseState.deleteBase('1');
+      expect(error, isNull);
+    });
+
+    test('removes base from allBases / filteredBases', () async {
+      expect(baseState.bases.length, 1);
+      await baseState.deleteBase('1');
+      expect(baseState.bases, isEmpty);
+    });
+
+    test('removes base from userBases', () async {
+      await baseState.loadUserBases('user-1');
+      expect(baseState.userBases.length, 1);
+      await baseState.deleteBase('1');
+      expect(baseState.userBases, isEmpty);
+    });
+
+    test('removes base from savedBases and savedBaseIds', () async {
+      await baseState.loadSavedBases('user-1');
+      expect(baseState.savedBases.length, 1);
+      expect(baseState.isSaved('1'), true);
+
+      await baseState.deleteBase('1');
+
+      expect(baseState.savedBases, isEmpty);
+      expect(baseState.isSaved('1'), false);
+    });
+
+    test('notifies listeners after deletion', () async {
+      var notified = false;
+      baseState.addListener(() => notified = true);
+      await baseState.deleteBase('1');
+      expect(notified, true);
+    });
+
+    test('returns error string on failure', () async {
+      when(mockBaseService.deleteBase(any)).thenThrow(Exception('network'));
+      final error = await baseState.deleteBase('1');
+      expect(error, isNotNull);
+    });
+  });
+
+  group('BaseState upvote count propagates to userBases and savedBases', () {
+    setUp(() {
+      when(mockBaseService.basesStream()).thenAnswer(
+        (_) => Stream.value([makeBase(id: '1', upvoteCount: 10)]),
+      );
+      when(mockBaseService.toggleUpvote(any, any, any))
+          .thenAnswer((_) async {});
+      when(mockBaseService.fetchBasesByAuthor(any))
+          .thenAnswer((_) async => [makeBase(id: '1', upvoteCount: 10)]);
+      when(mockBaseService.getSavedBaseIds(any))
+          .thenAnswer((_) async => {'1'});
+      when(mockBaseService.fetchBase('1'))
+          .thenAnswer((_) async => makeBase(id: '1', upvoteCount: 10));
+
+      baseState = BaseState(baseService: mockBaseService);
+      baseState.startListening();
+    });
+
+    test('toggleUpvote increments count in userBases', () async {
+      await baseState.loadUserBases('user-1');
+      expect(baseState.userBases.first.upvoteCount, 10);
+
+      await baseState.toggleUpvote('1', 'user-1');
+      expect(baseState.userBases.first.upvoteCount, 11);
+    });
+
+    test('toggleUpvote increments count in savedBases', () async {
+      await baseState.loadSavedBases('user-1');
+      expect(baseState.savedBases.first.upvoteCount, 10);
+
+      await baseState.toggleUpvote('1', 'user-1');
+      expect(baseState.savedBases.first.upvoteCount, 11);
+    });
+
+    test('toggleUpvote reverts count in userBases on failure', () async {
+      when(mockBaseService.toggleUpvote(any, any, any))
+          .thenThrow(Exception('network'));
+      await baseState.loadUserBases('user-1');
+
+      await baseState.toggleUpvote('1', 'user-1');
+      expect(baseState.userBases.first.upvoteCount, 10);
+    });
+  });
 }

@@ -15,12 +15,14 @@ class BaseState extends ChangeNotifier {
   List<Base> _allBases = [];
   List<Base> _filteredBases = [];
   List<Base> _savedBases = [];
+  List<Base> _userBases = [];
   Set<String> _upvotedBaseIds = {};
   Set<String> _savedBaseIds = {};
   Base? _selectedBase;
 
   bool _isLoading = false;
   bool _savedBasesLoading = false;
+  bool _userBasesLoading = false;
   String? _errorMessage;
 
   int? _selectedTownHall;
@@ -37,11 +39,13 @@ class BaseState extends ChangeNotifier {
 
   List<Base> get bases => _filteredBases;
   List<Base> get savedBases => _savedBases;
+  List<Base> get userBases => _userBases;
   Set<String> get upvotedBaseIds => _upvotedBaseIds;
   Set<String> get savedBaseIds => _savedBaseIds;
   Base? get selectedBase => _selectedBase;
   bool get isLoading => _isLoading;
   bool get savedBasesLoading => _savedBasesLoading;
+  bool get userBasesLoading => _userBasesLoading;
   String? get errorMessage => _errorMessage;
   int? get selectedTownHall => _selectedTownHall;
   BaseType? get selectedType => _selectedType;
@@ -117,6 +121,19 @@ class BaseState extends ChangeNotifier {
       // Non-fatal — keep whatever was loaded before.
     }
     _savedBasesLoading = false;
+    notifyListeners();
+  }
+
+  /// Fetches all bases submitted by [uid], most recent first.
+  Future<void> loadUserBases(String uid) async {
+    _userBasesLoading = true;
+    notifyListeners();
+    try {
+      _userBases = await _baseService.fetchBasesByAuthor(uid);
+    } catch (_) {
+      // Non-fatal.
+    }
+    _userBasesLoading = false;
     notifyListeners();
   }
 
@@ -221,21 +238,36 @@ class BaseState extends ChangeNotifier {
     }
   }
 
-  /// Updates an existing base. Returns null on success, error string on failure.
+  /// Updates an existing base. Fetches the fresh doc afterwards so all
+  /// in-memory lists reflect the new values immediately.
   Future<String?> updateBase(
       String baseId, Map<String, dynamic> updates) async {
     try {
       await _baseService.updateBase(baseId, updates);
+      final updated = await _baseService.fetchBase(baseId);
+      if (updated != null) {
+        _patchInList(_allBases, baseId, (_) => updated);
+        _patchInList(_userBases, baseId, (_) => updated);
+        _patchInList(_savedBases, baseId, (_) => updated);
+        _applyFilters();
+        notifyListeners();
+      }
       return null;
     } catch (_) {
       return 'Failed to update base. Please try again.';
     }
   }
 
-  /// Deletes a base and its associated storage image.
+  /// Deletes a base and removes it from all in-memory lists immediately.
   Future<String?> deleteBase(String baseId) async {
     try {
       await _baseService.deleteBase(baseId);
+      _allBases.removeWhere((b) => b.baseId == baseId);
+      _userBases.removeWhere((b) => b.baseId == baseId);
+      _savedBases.removeWhere((b) => b.baseId == baseId);
+      _savedBaseIds.remove(baseId);
+      _applyFilters();
+      notifyListeners();
       return null;
     } catch (_) {
       return 'Failed to delete base. Please try again.';
@@ -297,14 +329,19 @@ class BaseState extends ChangeNotifier {
     }
   }
 
+  /// Applies [updater] to the first base matching [baseId] in [list].
+  void _patchInList(List<Base> list, String baseId, Base Function(Base) updater) {
+    final i = list.indexWhere((b) => b.baseId == baseId);
+    if (i != -1) list[i] = updater(list[i]);
+  }
+
+  /// Updates the upvote count in every in-memory list that holds [baseId].
   void _updateBaseCount(String baseId, {int upvoteDelta = 0}) {
-    final index = _allBases.indexWhere((b) => b.baseId == baseId);
-    if (index != -1) {
-      _allBases[index] = _allBases[index].copyWith(
-        upvoteCount: _allBases[index].upvoteCount + upvoteDelta,
-      );
-      _applyFilters();
-    }
+    Base patch(Base b) => b.copyWith(upvoteCount: b.upvoteCount + upvoteDelta);
+    _patchInList(_allBases, baseId, patch);
+    _patchInList(_userBases, baseId, patch);
+    _patchInList(_savedBases, baseId, patch);
+    _applyFilters();
   }
 
   /// Clears the current error message.
