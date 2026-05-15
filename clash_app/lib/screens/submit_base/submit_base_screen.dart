@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,7 +16,10 @@ import 'package:clash_app/utils/constants.dart';
 import 'package:clash_app/utils/validators.dart';
 
 class SubmitBaseScreen extends StatefulWidget {
-  const SubmitBaseScreen({super.key});
+  const SubmitBaseScreen({super.key, this.existingBase});
+
+  /// When non-null, the screen operates in edit mode.
+  final Base? existingBase;
 
   @override
   State<SubmitBaseScreen> createState() => _SubmitBaseScreenState();
@@ -37,6 +42,24 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   VillageType _detectedVillage = VillageType.home;
   final List<String> _tags = [];
 
+  bool get _isEditMode => widget.existingBase != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingBase;
+    if (existing != null) {
+      _titleController.text = existing.title;
+      _descriptionController.text = existing.description ?? '';
+      _clanCastleController.text = existing.clanCastle ?? '';
+      _tags.addAll(existing.tags);
+      _selectedType = existing.baseType;
+      _detectedTownHall = existing.townHallLevel;
+      _detectedVillage = existing.villageType;
+      _linkController.text = existing.copyLink;
+    }
+  }
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -47,7 +70,6 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     super.dispose();
   }
 
-  /// Listens to link field changes to auto-detect town hall level.
   void _onLinkChanged(String value) {
     final detectedTH = Validators.parseTownHallLevel(value);
     final detectedVillage = Validators.parseVillageType(value);
@@ -127,18 +149,21 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final imageError = Validators.imageFile(_selectedImage);
-    if (imageError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(imageError), backgroundColor: AppColours.error),
-      );
-      return;
+    if (!_isEditMode) {
+      final imageError = Validators.imageFile(_selectedImage);
+      if (imageError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(imageError), backgroundColor: AppColours.error),
+        );
+        return;
+      }
     }
 
     if (_detectedTownHall == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not detect Town Hall level from link. Check the link is correct.'),
+          content: Text(
+              'Could not detect Town Hall level from link. Check the link is correct.'),
           backgroundColor: AppColours.error,
         ),
       );
@@ -154,57 +179,16 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     final router = GoRouter.of(context);
 
     try {
-      final user = authState.currentUser!;
-
-      final imageUrl = await _storageService.uploadBaseImage(_selectedImage!);
-      if (!mounted) return;
-
-      final base = Base(
-        baseId: const Uuid().v4(),
-        authorId: user.uid,
-        authorName: user.displayName,
-        title: _titleController.text.trim(),
-        description: _descriptionController.text.trim().isEmpty
-            ? null
-            : _descriptionController.text.trim(),
-        clanCastle: _detectedVillage == VillageType.home &&
-                _clanCastleController.text.trim().isNotEmpty
-            ? _clanCastleController.text.trim()
-            : null,
-        townHallLevel: _detectedTownHall!,
-        villageType: _detectedVillage,
-        baseType: _selectedType,
-        imageUrl: imageUrl,
-        copyLink: _linkController.text.trim(),
-        upvoteCount: 0,
-        saveCount: 0,
-        tags: _tags,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
-
-      final error = await baseState.submitBase(base);
-      if (!mounted) return;
-
-      if (error != null) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(error), backgroundColor: AppColours.error),
-        );
-        return;
+      if (_isEditMode) {
+        await _runUpdate(baseState, messenger, router);
+      } else {
+        await _runCreate(authState, baseState, messenger, router);
       }
-
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Base submitted successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
-      router.go('/home');
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Failed to submit: ${e.toString()}'),
+          content: Text('Failed: ${e.toString()}'),
           backgroundColor: AppColours.error,
         ),
       );
@@ -213,10 +197,112 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     }
   }
 
+  Future<void> _runCreate(
+    AuthState authState,
+    BaseState baseState,
+    ScaffoldMessengerState messenger,
+    GoRouter router,
+  ) async {
+    final user = authState.currentUser!;
+    final imageUrl = await _storageService.uploadBaseImage(_selectedImage!);
+    if (!mounted) return;
+
+    final base = Base(
+      baseId: const Uuid().v4(),
+      authorId: user.uid,
+      authorName: user.displayName,
+      title: _titleController.text.trim(),
+      description: _descriptionController.text.trim().isEmpty
+          ? null
+          : _descriptionController.text.trim(),
+      clanCastle: _detectedVillage == VillageType.home &&
+              _clanCastleController.text.trim().isNotEmpty
+          ? _clanCastleController.text.trim()
+          : null,
+      townHallLevel: _detectedTownHall!,
+      villageType: _detectedVillage,
+      baseType: _selectedType,
+      imageUrl: imageUrl,
+      copyLink: _linkController.text.trim(),
+      upvoteCount: 0,
+      saveCount: 0,
+      tags: _tags,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+
+    final error = await baseState.submitBase(base);
+    if (!mounted) return;
+
+    if (error != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: AppColours.error),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Base submitted successfully!'),
+        backgroundColor: Colors.green,
+      ),
+    );
+    router.go('/home');
+  }
+
+  Future<void> _runUpdate(
+    BaseState baseState,
+    ScaffoldMessengerState messenger,
+    GoRouter router,
+  ) async {
+    final existing = widget.existingBase!;
+
+    String imageUrl = existing.imageUrl;
+    if (_selectedImage != null) {
+      imageUrl = await _storageService.uploadBaseImage(_selectedImage!);
+    }
+    if (!mounted) return;
+
+    final updates = <String, dynamic>{
+      'title': _titleController.text.trim(),
+      'description': _descriptionController.text.trim().isEmpty
+          ? null
+          : _descriptionController.text.trim(),
+      'clanCastle': _detectedVillage == VillageType.home &&
+              _clanCastleController.text.trim().isNotEmpty
+          ? _clanCastleController.text.trim()
+          : null,
+      'baseType': _selectedType.name,
+      'tags': _tags,
+      'imageUrl': imageUrl,
+      'updatedAt': Timestamp.fromDate(DateTime.now()),
+    };
+
+    final error = await baseState.updateBase(existing.baseId, updates);
+    if (!mounted) return;
+
+    if (error != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: AppColours.error),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Base updated!'),
+        backgroundColor: Colors.green,
+      ),
+    );
+    router.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Submit base')),
+      appBar: AppBar(
+        title: Text(_isEditMode ? 'Edit base' : 'Submit base'),
+      ),
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -234,8 +320,6 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
                   const SizedBox(height: 16),
                   _buildTitleField(),
                   const SizedBox(height: 16),
-                  // _buildVillageTypeSelector(),
-                  // const SizedBox(height: 16),
                   _buildBaseTypeDropdown(),
                   const SizedBox(height: 16),
                   _buildDescriptionField(),
@@ -257,6 +341,9 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   }
 
   Widget _buildImagePicker() {
+    final existingUrl = widget.existingBase?.imageUrl;
+    final hasExistingImage = existingUrl != null && existingUrl.isNotEmpty;
+
     return GestureDetector(
       onTap: _showImageSourceSheet,
       child: Container(
@@ -275,24 +362,57 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
                   width: double.infinity,
                 ),
               )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.add_photo_alternate_outlined,
-                      size: 48, color: Colors.grey.shade400),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Add base screenshot',
-                    style: TextStyle(color: Colors.grey.shade600),
+            : hasExistingImage
+                ? Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: CachedNetworkImage(
+                          imageUrl: existingUrl,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.black38,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.edit, color: Colors.white, size: 32),
+                              SizedBox(height: 6),
+                              Text(
+                                'Tap to replace image',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.add_photo_alternate_outlined,
+                          size: 48, color: Colors.grey.shade400),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Add base screenshot',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tap to choose from camera or gallery',
+                        style: TextStyle(
+                            fontSize: 12, color: Colors.grey.shade400),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tap to choose from camera or gallery',
-                    style: TextStyle(
-                        fontSize: 12, color: Colors.grey.shade400),
-                  ),
-                ],
-              ),
       ),
     );
   }
@@ -300,12 +420,16 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   Widget _buildLinkField() {
     return TextFormField(
       controller: _linkController,
-      onChanged: _onLinkChanged,
-      decoration: const InputDecoration(
+      onChanged: _isEditMode ? null : _onLinkChanged,
+      readOnly: _isEditMode,
+      decoration: InputDecoration(
         labelText: 'Base link',
         hintText: 'https://link.clashofclans.com/en/?action=OpenLayout&id=...',
-        prefixIcon: Icon(Icons.link),
-        helperText: 'Copy from in-game → Share → Copy Link',
+        prefixIcon: const Icon(Icons.link),
+        helperText: _isEditMode
+            ? 'Link cannot be changed after submission'
+            : 'Copy from in-game → Share → Copy Link',
+        fillColor: _isEditMode ? Colors.grey.shade100 : null,
       ),
       validator: Validators.cocLink,
       keyboardType: TextInputType.url,
@@ -353,29 +477,6 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     );
   }
 
-  // type of village selector, removed for auto detection.
-  // Widget _buildVillageTypeSelector() {
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       Text('Village type',
-  //           style: Theme.of(context)
-  //               .textTheme
-  //               .bodySmall
-  //               ?.copyWith(color: Colors.grey.shade600)),
-  //       const SizedBox(height: 8),
-  //       SegmentedButton<VillageType>(
-  //         segments: VillageType.values
-  //             .map((v) => ButtonSegment(value: v, label: Text(v.label)))
-  //             .toList(),
-  //         selected: {_selectedVillage},
-  //         onSelectionChanged: (s) =>
-  //             setState(() => _selectedVillage = s.first),
-  //       ),
-  //     ],
-  //   );
-  // }
-
   Widget _buildBaseTypeDropdown() {
     return DropdownButtonFormField<BaseType>(
       initialValue: _selectedType,
@@ -403,7 +504,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       ),
     );
   }
-  
+
   Widget _buildClanCastleField() {
     if (_detectedVillage != VillageType.home) return const SizedBox.shrink();
     return TextFormField(
@@ -457,24 +558,24 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   Widget _buildSubmitButton() {
     return ElevatedButton.icon(
       onPressed: _isSubmitting ? null : _submit,
-      icon: const Icon(Icons.upload),
-      label: const Text('Submit base'),
+      icon: Icon(_isEditMode ? Icons.save_outlined : Icons.upload),
+      label: Text(_isEditMode ? 'Update base' : 'Submit base'),
     );
   }
 
   Widget _buildLoadingOverlay() {
     return Container(
       color: Colors.black45,
-      child: const Center(
+      child: Center(
         child: Card(
           child: Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text('Uploading base...'),
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(_isEditMode ? 'Saving changes...' : 'Uploading base...'),
               ],
             ),
           ),

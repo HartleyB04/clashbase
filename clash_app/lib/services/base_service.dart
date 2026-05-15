@@ -34,6 +34,13 @@ class BaseService {
     await _bases.doc(baseId).delete();
   }
 
+  /// Fetches a single base by ID. Returns null if not found.
+  Future<Base?> fetchBase(String baseId) async {
+    final doc = await _bases.doc(baseId).get();
+    if (!doc.exists) return null;
+    return Base.fromJson(doc.data()!);
+  }
+
   /// Returns the set of base IDs that [uid] has upvoted.
   Future<Set<String>> getUpvotedBaseIds(String uid) async {
     final snap = await _firestore
