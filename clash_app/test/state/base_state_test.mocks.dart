@@ -92,6 +92,14 @@ class MockBaseService extends _i1.Mock implements _i2.BaseService {
           as _i3.Future<Set<String>>);
 
   @override
+  _i3.Future<List<_i4.Base>> fetchSavedBases(String? uid) =>
+      (super.noSuchMethod(
+            Invocation.method(#fetchSavedBases, [uid]),
+            returnValue: _i3.Future<List<_i4.Base>>.value(<_i4.Base>[]),
+          )
+          as _i3.Future<List<_i4.Base>>);
+
+  @override
   _i3.Future<void> toggleUpvote(
     String? baseId,
     String? userId,

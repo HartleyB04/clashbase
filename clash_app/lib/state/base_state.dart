@@ -14,11 +14,13 @@ class BaseState extends ChangeNotifier {
 
   List<Base> _allBases = [];
   List<Base> _filteredBases = [];
+  List<Base> _savedBases = [];
   Set<String> _upvotedBaseIds = {};
   Set<String> _savedBaseIds = {};
   Base? _selectedBase;
 
   bool _isLoading = false;
+  bool _savedBasesLoading = false;
   String? _errorMessage;
 
   int? _selectedTownHall;
@@ -34,10 +36,12 @@ class BaseState extends ChangeNotifier {
   // ── Getters ──────────────────────────────────────────────────────────────
 
   List<Base> get bases => _filteredBases;
+  List<Base> get savedBases => _savedBases;
   Set<String> get upvotedBaseIds => _upvotedBaseIds;
   Set<String> get savedBaseIds => _savedBaseIds;
   Base? get selectedBase => _selectedBase;
   bool get isLoading => _isLoading;
+  bool get savedBasesLoading => _savedBasesLoading;
   String? get errorMessage => _errorMessage;
   int? get selectedTownHall => _selectedTownHall;
   BaseType? get selectedType => _selectedType;
@@ -92,8 +96,35 @@ class BaseState extends ChangeNotifier {
   void clearInteractions() {
     _upvotedBaseIds = {};
     _savedBaseIds = {};
+    _savedBases = [];
     notifyListeners();
   }
+
+  /// Fetches the full [Base] objects for every base the user has saved.
+  /// Re-fetches the saved ID set first so the list is always current.
+  Future<void> loadSavedBases(String uid) async {
+    _savedBasesLoading = true;
+    notifyListeners();
+    try {
+      // Refresh the ID set (no composite index needed — single where clause).
+      _savedBaseIds = await _baseService.getSavedBaseIds(uid);
+      // Fetch each base (cache-first via fetchBase).
+      final results = await Future.wait(
+        _savedBaseIds.map((id) => _baseService.fetchBase(id)),
+      );
+      _savedBases = results.whereType<Base>().toList();
+    } catch (_) {
+      // Non-fatal — keep whatever was loaded before.
+    }
+    _savedBasesLoading = false;
+    notifyListeners();
+  }
+
+  /// Returns the live [Base] from the in-memory list, or null if not loaded.
+  Base? getBase(String baseId) => _allBases.cast<Base?>().firstWhere(
+        (b) => b?.baseId == baseId,
+        orElse: () => null,
+      );
 
   /// Returns a [Base] by ID, using the in-memory cache when available.
   Future<Base?> fetchBase(String baseId) async {
@@ -243,16 +274,20 @@ class BaseState extends ChangeNotifier {
   Future<void> toggleSave(String baseId, String userId) async {
     final wasSaved = _savedBaseIds.contains(baseId);
 
+    // Optimistic update of ID set.
     if (wasSaved) {
       _savedBaseIds.remove(baseId);
+      _savedBases.removeWhere((b) => b.baseId == baseId);
     } else {
       _savedBaseIds.add(baseId);
+      // The full Base object is added to _savedBases on next loadSavedBases call.
     }
     notifyListeners();
 
     try {
       await _baseService.toggleSave(baseId, userId, wasSaved);
     } catch (_) {
+      // Revert on failure.
       if (wasSaved) {
         _savedBaseIds.add(baseId);
       } else {

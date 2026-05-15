@@ -105,7 +105,11 @@ class _BaseDetailScreenState extends State<BaseDetailScreen> {
       );
     }
 
-    final base = _base!;
+    // Prefer the live version from BaseState (updated by toggleUpvote/toggleSave
+    // and by the Firestore stream after an edit). Fall back to the loaded snapshot.
+    final baseState = context.watch<BaseState>();
+    final base = baseState.getBase(widget.baseId) ?? _base!;
+
     final uid = context.watch<AuthState>().currentUser?.uid;
     final isAuthor = uid != null && uid == base.authorId;
 
@@ -115,7 +119,13 @@ class _BaseDetailScreenState extends State<BaseDetailScreen> {
           _DetailAppBar(
             base: base,
             isAuthor: isAuthor,
-            onEdit: () => context.push('/base/${base.baseId}/edit', extra: base),
+            onEdit: () {
+              // Await the push so we can force a reload when the user returns,
+              // picking up any edits that landed in Firestore.
+              context.push('/base/${base.baseId}/edit', extra: base).then((_) {
+                if (mounted) _load();
+              });
+            },
             onDelete: () => _confirmDelete(base),
           ),
           SliverToBoxAdapter(

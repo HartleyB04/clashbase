@@ -59,6 +59,27 @@ class BaseService {
     return snap.docs.map((d) => d.data()['baseId'] as String).toSet();
   }
 
+  /// Fetches the full [Base] objects for every base [uid] has saved,
+  /// ordered most-recently-saved first.
+  Future<List<Base>> fetchSavedBases(String uid) async {
+    final savedSnap = await _firestore
+        .collection('savedBases')
+        .where('userId', isEqualTo: uid)
+        .orderBy('savedAt', descending: true)
+        .get();
+
+    final ids =
+        savedSnap.docs.map((d) => d.data()['baseId'] as String).toList();
+    if (ids.isEmpty) return [];
+
+    final baseSnaps =
+        await Future.wait(ids.map((id) => _bases.doc(id).get()));
+    return baseSnaps
+        .where((d) => d.exists)
+        .map((d) => Base.fromJson(d.data()!))
+        .toList();
+  }
+
   /// Toggles an upvote for [baseId] by [userId].
   Future<void> toggleUpvote(String baseId, String userId, bool wasUpvoted) async {
     final docId = '${userId}_$baseId';
