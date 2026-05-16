@@ -138,6 +138,14 @@ class _ProfileHeader extends StatelessWidget {
   final int? liveBaseCount;
   final int? liveTotalUpvotes;
 
+  String _formatJoined(DateTime date) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[date.month - 1]} ${date.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final initial =
@@ -150,6 +158,7 @@ class _ProfileHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               CircleAvatar(
                 radius: 36,
@@ -167,19 +176,21 @@ class _ProfileHeader extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       user.displayName,
                       style: textTheme.titleLarge
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
+                    const SizedBox(height: 4),
                     Text(
-                      '@${user.username}',
-                      style: textTheme.bodyMedium?.copyWith(
+                      'Joined ${_formatJoined(user.createdAt)}',
+                      style: textTheme.bodySmall?.copyWith(
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
-                            .withValues(alpha: 0.55),
+                            .withValues(alpha: 0.5),
                       ),
                     ),
                   ],
