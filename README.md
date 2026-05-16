@@ -144,7 +144,7 @@ ClashBase is built with growth in mind. Features planned for future versions:
 **Community & Social**
 - Comments and discussion threads on individual bases
 - Notifications when your base receives an upvote
-- Base performance analytics - allow users to track set a base they are using and the app will track the performance against attackers (requires API key)
+- Base performance analytics - allow users to track and set a base they are using, and the app will track their performance against attackers (requires API key)
 - Verified builder badges for consistently high-rated contributors
 
 **Clan Features**

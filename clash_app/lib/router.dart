@@ -50,23 +50,9 @@ class AppRouter {
       routes: [
         GoRoute(path: AppRoutes.login,    builder: (_, _) => const LoginScreen()),
         GoRoute(path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
-        GoRoute(
-          path: AppRoutes.baseDetail,
-          builder: (_, state) =>
-              BaseDetailScreen(baseId: state.pathParameters['id']!),
-        ),
-        GoRoute(
-          path: AppRoutes.editBase,
-          builder: (_, state) => SubmitBaseScreen(
-            existingBase: state.extra as Base?,
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.publicProfile,
-          builder: (_, state) => ProfileScreen(
-            viewUid: state.pathParameters['uid'],
-          ),
-        ),
+        GoRoute(path: AppRoutes.baseDetail, builder: (_, state) => BaseDetailScreen(baseId: state.pathParameters['id']!),),
+        GoRoute(path: AppRoutes.editBase, builder: (_, state) => SubmitBaseScreen(existingBase: state.extra as Base?,),),
+        GoRoute(path: AppRoutes.publicProfile, builder: (_, state) => ProfileScreen(viewUid: state.pathParameters['uid'],),),
         ShellRoute(
           builder: (context, state, child) => MainScaffold(child: child),
           routes: [

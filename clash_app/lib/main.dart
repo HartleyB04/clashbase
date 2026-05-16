@@ -77,7 +77,7 @@ class _AppWithAuthState extends State<_AppWithAuth> {
       child: ScrollConfiguration(
         behavior: const _NoStretchScrollBehavior(),
         child: MaterialApp.router(
-          title: 'ClashBase',
+          title: 'Clash Base',
           debugShowCheckedModeBanner: false,
           theme: _buildTheme(),
           routerConfig: router,
