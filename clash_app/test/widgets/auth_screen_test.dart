@@ -21,8 +21,6 @@ final _user = AppUser(
   uid: 'test-uid',
   username: 'testuser',
   displayName: 'Test User',
-  totalUpvotes: 0,
-  baseCount: 0,
   createdAt: DateTime(2024),
 );
 
