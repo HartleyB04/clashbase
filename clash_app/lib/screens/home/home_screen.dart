@@ -73,7 +73,7 @@ class _BrowseAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SliverAppBar(
       title: const Text(
-        'ClashBase',
+        'Clash Base',
         style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
       ),
       floating: true,

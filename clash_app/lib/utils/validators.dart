@@ -80,8 +80,7 @@ class Validators {
 
   /// Parses the Town Hall level from a CoC base link.
   /// Returns null if the level cannot be determined or is out of range.
-  /// Supports both Home Village (max TH18) and Builder Base (max TH10).
-  /// add global variables for max TH Levels *************************************************************////HERE-READ\\\\
+  /// Supports both Home Village (max TH18) and Builder Base (max BH10).
   static int? parseTownHallLevel(String link) {
     final thRegex = RegExp(r'id=TH(\d+)');
     final match = thRegex.firstMatch(link);

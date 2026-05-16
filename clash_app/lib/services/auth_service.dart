@@ -40,8 +40,6 @@ class AuthService {
       uid: uid,
       username: username.trim().toLowerCase(),
       displayName: username.trim(),
-      totalUpvotes: 0,
-      baseCount: 0,
       createdAt: DateTime.now(),
     );
 

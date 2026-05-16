@@ -22,8 +22,6 @@ final _currentUser = AppUser(
   uid: 'user-uid',
   username: 'testuser',
   displayName: 'testuser',
-  totalUpvotes: 0,
-  baseCount: 0,
   createdAt: DateTime(2024),
 );
 

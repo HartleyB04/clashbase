@@ -5,6 +5,8 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import 'package:clash_app/models/base.dart';
 import 'package:clash_app/models/base_type.dart';
+import 'package:clash_app/models/village_type.dart';
+import 'package:clash_app/utils/constants.dart';
 import 'package:clash_app/widgets/base_action_buttons.dart';
 import 'package:clash_app/widgets/th_badge.dart';
 
@@ -35,10 +37,15 @@ class BaseCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
+    final thColor = townHallColour(base.townHallLevel, isBuilder: base.villageType == VillageType.builder);
+
     return Card(
       clipBehavior: Clip.antiAlias,
       elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: thColor.withValues(alpha: 0.55), width: 1.5),
+      ),
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -49,7 +56,7 @@ class BaseCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
               child: Row(
                 children: [
-                  ThBadge(level: base.townHallLevel),
+                  ThBadge(level: base.townHallLevel, isBuilder: base.villageType == VillageType.builder),
                   const SizedBox(width: 6),
                   _TypePill(baseType: base.baseType),
                 ],

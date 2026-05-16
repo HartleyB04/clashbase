@@ -9,15 +9,17 @@ class ThBadge extends StatelessWidget {
   const ThBadge({
     super.key,
     required this.level,
+    this.isBuilder = false,
     this.size = BadgeSize.medium,
   });
 
   final int level;
+  final bool isBuilder;
   final BadgeSize size;
 
   @override
   Widget build(BuildContext context) {
-    final color = townHallColour(level);
+    final color = townHallColour(level, isBuilder: isBuilder);
     final (double fontSize, double padH, double padV, double radius) =
         switch (size) {
       BadgeSize.small  => (9.0,  5.0,  2.0, 4.0),

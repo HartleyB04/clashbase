@@ -191,7 +191,7 @@ class _DetailAppBar extends StatelessWidget {
                   Positioned(
                     bottom: 10,
                     left: 10,
-                    child: ThBadge(level: base.townHallLevel),
+                    child: ThBadge(level: base.townHallLevel, isBuilder: base.villageType == VillageType.builder),
                   ),
                 ],
               ),

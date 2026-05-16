@@ -22,8 +22,6 @@ final _authorUser = AppUser(
   uid: 'author-uid',
   username: 'author',
   displayName: 'Author',
-  totalUpvotes: 0,
-  baseCount: 0,
   createdAt: DateTime(2024),
 );
 
@@ -31,8 +29,6 @@ final _otherUser = AppUser(
   uid: 'other-uid',
   username: 'other',
   displayName: 'Other',
-  totalUpvotes: 0,
-  baseCount: 0,
   createdAt: DateTime(2024),
 );
 

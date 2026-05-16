@@ -11,8 +11,6 @@ void main() {
     'displayName': 'Clash King',
     'avatarUrl': 'https://example.com/avatar.jpg',
     'bio': 'I love Clash of Clans',
-    'totalUpvotes': 42,
-    'baseCount': 7,
     'createdAt': testTimestamp,
   };
 
@@ -25,8 +23,6 @@ void main() {
       expect(user.displayName, 'Clash King');
       expect(user.avatarUrl, 'https://example.com/avatar.jpg');
       expect(user.bio, 'I love Clash of Clans');
-      expect(user.totalUpvotes, 42);
-      expect(user.baseCount, 7);
     });
 
     test('handles missing optional fields', () {
@@ -34,8 +30,6 @@ void main() {
         'uid': 'uid-123',
         'username': 'clashking',
         'displayName': 'Clash King',
-        'totalUpvotes': 0,
-        'baseCount': 0,
         'createdAt': testTimestamp,
       };
 
@@ -44,17 +38,19 @@ void main() {
       expect(user.bio, null);
     });
 
-    test('defaults totalUpvotes and baseCount to 0 if missing', () {
+    test('ignores legacy totalUpvotes and baseCount fields if present', () {
       final json = {
         'uid': 'uid-123',
         'username': 'clashking',
         'displayName': 'Clash King',
+        'totalUpvotes': 42,
+        'baseCount': 7,
         'createdAt': testTimestamp,
       };
 
+      // Should parse without throwing even if Firestore doc still has old fields.
       final user = AppUser.fromJson(json);
-      expect(user.totalUpvotes, 0);
-      expect(user.baseCount, 0);
+      expect(user.uid, 'uid-123');
     });
   });
 
@@ -64,16 +60,14 @@ void main() {
         uid: 'uid-123',
         username: 'clashking',
         displayName: 'Clash King',
-        totalUpvotes: 42,
-        baseCount: 7,
         createdAt: DateTime(2024, 1, 1),
       );
 
       final json = user.toJson();
       expect(json['uid'], 'uid-123');
       expect(json['username'], 'clashking');
-      expect(json['totalUpvotes'], 42);
-      expect(json['baseCount'], 7);
+      expect(json.containsKey('totalUpvotes'), false);
+      expect(json.containsKey('baseCount'), false);
     });
 
     test('round-trips correctly through fromJson and toJson', () {
@@ -83,19 +77,27 @@ void main() {
 
       expect(user2.uid, user.uid);
       expect(user2.username, user.username);
-      expect(user2.totalUpvotes, user.totalUpvotes);
+      expect(user2.displayName, user.displayName);
     });
   });
 
   group('AppUser.copyWith', () {
     test('updates only specified fields', () {
       final user = AppUser.fromJson(testJson);
-      final updated = user.copyWith(username: 'newname', totalUpvotes: 100);
+      final updated = user.copyWith(username: 'newname', bio: 'Updated bio');
 
       expect(updated.username, 'newname');
-      expect(updated.totalUpvotes, 100);
+      expect(updated.bio, 'Updated bio');
       expect(updated.uid, user.uid);
       expect(updated.displayName, user.displayName);
+    });
+
+    test('preserves unchanged fields', () {
+      final user = AppUser.fromJson(testJson);
+      final updated = user.copyWith(username: 'newname');
+
+      expect(updated.avatarUrl, user.avatarUrl);
+      expect(updated.createdAt, user.createdAt);
     });
   });
 }

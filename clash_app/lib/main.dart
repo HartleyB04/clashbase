@@ -68,7 +68,7 @@ class _AppWithAuthState extends State<_AppWithAuth> {
 
   @override
   Widget build(BuildContext context) {
-    final router = AppRouter.createRouter(context);
+    final router = AppRouter.createRouter(context.read<AuthState>());
     return NotificationListener<OverscrollIndicatorNotification>(
       onNotification: (overscroll) {
         overscroll.disallowIndicator();
