@@ -19,7 +19,9 @@ class MainScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: child,
-      bottomNavigationBar: BottomNavigationBar(
+      bottomNavigationBar: Theme(
+        data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+        child: BottomNavigationBar(
         currentIndex: _selectedIndex(context),
         onTap: (i) {
           switch (i) {
@@ -35,6 +37,7 @@ class MainScaffold extends StatelessWidget {
           BottomNavigationBarItem(icon: Icon(Icons.bookmark_outline), activeIcon: Icon(Icons.bookmark),  label: 'Saved'),
           BottomNavigationBarItem(icon: Icon(Icons.person_outline),   activeIcon: Icon(Icons.person),    label: 'Profile'),
         ],
+        ),
       ),
     );
   }
