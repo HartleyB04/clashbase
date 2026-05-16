@@ -7,6 +7,7 @@ import 'screens/base_detail/base_detail_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/saved/saved_screen.dart';
+import 'screens/splash/splash_screen.dart';
 import 'screens/submit_base/submit_base_screen.dart';
 import 'state/auth_state.dart';
 import 'widgets/main_scaffold.dart';
@@ -15,6 +16,7 @@ import 'widgets/main_scaffold.dart';
 class AppRoutes {
   AppRoutes._();
 
+  static const splash = '/';
   static const login = '/login';
   static const register = '/register';
   static const home = '/home';
@@ -34,18 +36,22 @@ class AppRouter {
   /// keeping Firebase Auth as a single source of truth via [AuthState].
   static GoRouter createRouter(AuthState authState) {
     return GoRouter(
-      initialLocation: AppRoutes.home,
+      initialLocation: AppRoutes.splash,
       redirect: (context, state) {
         final isAuth = authState.isAuthenticated;
-        final isGoingToAuth = state.matchedLocation == AppRoutes.login ||
-            state.matchedLocation == AppRoutes.register;
+        final loc = state.matchedLocation;
+        final isGoingToAuth = loc == AppRoutes.login || loc == AppRoutes.register;
+        final isOnSplash = loc == AppRoutes.splash;
 
+        // Splash handles its own navigation — don't redirect away from it.
+        if (isOnSplash) return null;
         if (!isAuth && !isGoingToAuth) return AppRoutes.login;
         if (isAuth && isGoingToAuth) return AppRoutes.home;
         return null;
       },
       refreshListenable: authState,
       routes: [
+        GoRoute(path: AppRoutes.splash,   builder: (_, _) => const SplashScreen()),
         GoRoute(path: AppRoutes.login,    builder: (_, _) => const LoginScreen()),
         GoRoute(path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
         GoRoute(path: AppRoutes.baseDetail, builder: (_, state) => BaseDetailScreen(baseId: state.pathParameters['id']!),),
