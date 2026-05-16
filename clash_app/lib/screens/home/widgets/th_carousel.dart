@@ -59,6 +59,8 @@ class _ThCarouselState extends State<ThCarousel> {
         itemBuilder: (context, i) {
           final level = _levelForIndex(i);
           final isSelected = selected == level;
+          final isBuilder = widget.villageFilter == VillageType.builder;
+          final thColor = townHallColour(level, isBuilder: isBuilder);
 
           return GestureDetector(
             onTap: () =>
@@ -71,12 +73,10 @@ class _ThCarouselState extends State<ThCarousel> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 color: isSelected
-                    ? townHallColour(level).withValues(alpha: 0.15)
+                    ? thColor.withValues(alpha: 0.15)
                     : Colors.transparent,
                 border: Border.all(
-                  color: isSelected
-                      ? townHallColour(level)
-                      : Colors.transparent,
+                  color: isSelected ? thColor : Colors.transparent,
                   width: 2,
                 ),
               ),
@@ -84,7 +84,7 @@ class _ThCarouselState extends State<ThCarousel> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Image.asset(
-                    widget.villageFilter == VillageType.builder
+                    isBuilder
                         ? 'assets/images/bh/bh$level.png'
                         : 'assets/images/th/th$level.png',
                     width: 48,
@@ -93,18 +93,17 @@ class _ThCarouselState extends State<ThCarousel> {
                     errorBuilder: (_, _, _) => _ThFallback(
                       level: level,
                       isSelected: isSelected,
+                      isBuilder: isBuilder,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    widget.villageFilter == VillageType.builder
-                        ? 'BH$level'
-                        : 'TH$level',
+                    isBuilder ? 'BH$level' : 'TH$level',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: isSelected
-                          ? townHallColour(level)
+                          ? thColor
                           : Theme.of(context)
                               .colorScheme
                               .onSurface
@@ -123,14 +122,15 @@ class _ThCarouselState extends State<ThCarousel> {
 
 /// Fallback coloured circle shown when the TH asset image is missing.
 class _ThFallback extends StatelessWidget {
-  const _ThFallback({required this.level, required this.isSelected});
+  const _ThFallback({required this.level, required this.isSelected, required this.isBuilder});
 
   final int level;
   final bool isSelected;
+  final bool isBuilder;
 
   @override
   Widget build(BuildContext context) {
-    final color = townHallColour(level);
+    final color = townHallColour(level, isBuilder: isBuilder);
     return Container(
       width: 44,
       height: 44,
