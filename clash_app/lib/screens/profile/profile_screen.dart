@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:clash_app/models/app_user.dart';
+import 'package:clash_app/models/base.dart';
 import 'package:clash_app/state/auth_state.dart';
 import 'package:clash_app/state/base_state.dart';
 import 'package:clash_app/utils/constants.dart';
@@ -292,7 +293,7 @@ class _BasesSection extends StatelessWidget {
 
   final bool isOwnProfile;
   final String displayName;
-  final List<dynamic> bases;
+  final List<Base> bases;
   final bool isLoading;
 
   @override
