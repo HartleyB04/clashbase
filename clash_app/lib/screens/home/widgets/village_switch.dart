@@ -16,7 +16,7 @@ class VillageSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-      child: SegmentedButton<VillageType>(
+      child: Center(child: SegmentedButton<VillageType>(
         style: SegmentedButton.styleFrom(
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           visualDensity: VisualDensity.compact,
@@ -33,9 +33,10 @@ class VillageSwitch extends StatelessWidget {
             icon: Icon(Icons.construction_rounded, size: 16),
           ),
         ],
+        showSelectedIcon: false,
         selected: {selected},
         onSelectionChanged: (s) => onChanged(s.first),
-      ),
+      )),
     );
   }
 }

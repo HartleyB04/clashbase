@@ -55,7 +55,7 @@ void main() {
       expect(baseState.isLoading, false);
       expect(baseState.errorMessage, null);
       expect(baseState.selectedTownHall, null);
-      expect(baseState.selectedType, null);
+      expect(baseState.selectedTypes, isEmpty);
       expect(baseState.selectedVillage, null);
       expect(baseState.sortBy, SortOption.newest);
     });
@@ -100,9 +100,24 @@ void main() {
     });
 
     test('base type filter returns only matching bases', () {
-      baseState.setTypeFilter(BaseType.war);
+      baseState.toggleTypeFilter(BaseType.war);
       expect(baseState.bases.length, 2);
       expect(baseState.bases.every((b) => b.baseType == BaseType.war), true);
+    });
+
+    test('multi-select type filter returns bases matching any selected type', () {
+      baseState.toggleTypeFilter(BaseType.war);
+      baseState.toggleTypeFilter(BaseType.farming);
+      expect(baseState.bases.every(
+        (b) => b.baseType == BaseType.war || b.baseType == BaseType.farming,
+      ), true);
+    });
+
+    test('toggling a selected type deselects it', () {
+      baseState.toggleTypeFilter(BaseType.war);
+      baseState.toggleTypeFilter(BaseType.war);
+      expect(baseState.selectedTypes, isEmpty);
+      expect(baseState.bases.length, 4);
     });
 
     test('village filter returns only home village bases', () {
@@ -121,20 +136,20 @@ void main() {
 
     test('combined TH + type filter applies both', () {
       baseState.setTownHallFilter(15);
-      baseState.setTypeFilter(BaseType.war);
+      baseState.toggleTypeFilter(BaseType.war);
       expect(baseState.bases.length, 1);
       expect(baseState.bases.first.baseId, '1');
     });
 
     test('clearing filters restores all bases', () {
       baseState.setTownHallFilter(15);
-      baseState.setTypeFilter(BaseType.war);
+      baseState.toggleTypeFilter(BaseType.war);
       expect(baseState.bases.length, 1);
 
       baseState.clearFilters();
       expect(baseState.bases.length, 4);
       expect(baseState.selectedTownHall, null);
-      expect(baseState.selectedType, null);
+      expect(baseState.selectedTypes, isEmpty);
       expect(baseState.selectedVillage, null);
     });
 

@@ -26,9 +26,10 @@ class BaseState extends ChangeNotifier {
   String? _errorMessage;
 
   int? _selectedTownHall;
-  BaseType? _selectedType;
+  Set<BaseType> _selectedTypes = {};
   VillageType? _selectedVillage;
   SortOption _sortBy = SortOption.newest;
+  double _carouselScrollOffset = 0.0;
 
   StreamSubscription<List<Base>>? _basesSubscription;
 
@@ -48,12 +49,14 @@ class BaseState extends ChangeNotifier {
   bool get userBasesLoading => _userBasesLoading;
   String? get errorMessage => _errorMessage;
   int? get selectedTownHall => _selectedTownHall;
-  BaseType? get selectedType => _selectedType;
+  Set<BaseType> get selectedTypes => _selectedTypes;
   VillageType? get selectedVillage => _selectedVillage;
   SortOption get sortBy => _sortBy;
 
   bool isUpvoted(String baseId) => _upvotedBaseIds.contains(baseId);
   bool isSaved(String baseId) => _savedBaseIds.contains(baseId);
+  double get carouselScrollOffset => _carouselScrollOffset;
+  void saveCarouselScrollOffset(double offset) => _carouselScrollOffset = offset;
 
   // ── Stream subscription ───────────────────────────────────────────────────
 
@@ -162,9 +165,13 @@ class BaseState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sets the active base type filter and reapplies filters.
-  void setTypeFilter(BaseType? type) {
-    _selectedType = type;
+  /// Toggles a base type filter on/off and reapplies filters.
+  void toggleTypeFilter(BaseType type) {
+    if (_selectedTypes.contains(type)) {
+      _selectedTypes.remove(type);
+    } else {
+      _selectedTypes.add(type);
+    }
     _applyFilters();
     notifyListeners();
   }
@@ -193,7 +200,7 @@ class BaseState extends ChangeNotifier {
   /// Clears all active filters and sort back to defaults.
   void clearFilters() {
     _selectedTownHall = null;
-    _selectedType = null;
+    _selectedTypes = {};
     _selectedVillage = null;
     _sortBy = SortOption.newest;
     _applyFilters();
@@ -210,8 +217,8 @@ class BaseState extends ChangeNotifier {
       result =
           result.where((b) => b.townHallLevel == _selectedTownHall).toList();
     }
-    if (_selectedType != null) {
-      result = result.where((b) => b.baseType == _selectedType).toList();
+    if (_selectedTypes.isNotEmpty) {
+      result = result.where((b) => _selectedTypes.contains(b.baseType)).toList();
     }
 
     switch (_sortBy) {

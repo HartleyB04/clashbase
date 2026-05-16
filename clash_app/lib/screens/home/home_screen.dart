@@ -8,7 +8,6 @@ import 'package:clash_app/screens/home/widgets/th_carousel.dart';
 import 'package:clash_app/screens/home/widgets/type_filter_section.dart';
 import 'package:clash_app/screens/home/widgets/village_switch.dart';
 
-/// The main Browse / Home screen.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -36,7 +35,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          _BrowseAppBar(innerBoxIsScrolled: innerBoxIsScrolled),
+          SliverAppBar(
+            title: const Text(
+              'Clash Base',
+              style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+            ),
+            pinned: true,
+            forceElevated: innerBoxIsScrolled,
+            actions: [
+              _SortMenu(),
+              const SizedBox(width: 8),
+            ],
+          ),
           SliverToBoxAdapter(
             child: VillageSwitch(
               selected: villageFilter,
@@ -56,33 +66,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         body: const BaseList(),
       ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// App bar + sort menu — small enough to stay in this file
-// ---------------------------------------------------------------------------
-
-class _BrowseAppBar extends StatelessWidget {
-  const _BrowseAppBar({required this.innerBoxIsScrolled});
-
-  final bool innerBoxIsScrolled;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverAppBar(
-      title: const Text(
-        'Clash Base',
-        style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      ),
-      floating: true,
-      snap: true,
-      forceElevated: innerBoxIsScrolled,
-      actions: [
-        _SortMenu(),
-        const SizedBox(width: 8),
-      ],
     );
   }
 }

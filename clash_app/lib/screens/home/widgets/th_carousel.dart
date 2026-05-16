@@ -34,6 +34,15 @@ class _ThCarouselState extends State<ThCarousel> {
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final offset = context.read<BaseState>().carouselScrollOffset;
+      if (offset > 0 && _scrollController.hasClients) {
+        _scrollController.jumpTo(offset);
+      }
+      _scrollController.addListener(() {
+        context.read<BaseState>().saveCarouselScrollOffset(_scrollController.offset);
+      });
+    });
   }
 
   @override

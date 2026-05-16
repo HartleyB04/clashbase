@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:clash_app/models/base_type.dart';
 import 'package:clash_app/state/base_state.dart';
 
-/// Collapsible row of base type filter chips.
+/// Collapsible row of base type filter chips (multi-select).
 class TypeFilterSection extends StatelessWidget {
   const TypeFilterSection({
     super.key,
@@ -24,82 +24,58 @@ class TypeFilterSection extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              TextButton.icon(
-                onPressed: onToggle,
-                icon: Icon(
-                  visible
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  size: 18,
-                ),
-                label: Text(
-                  visible ? 'Hide types' : 'Filter by type',
-                  style: const TextStyle(fontSize: 13),
-                ),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                ),
-              ),
-              if (baseState.selectedType != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: ActionChip(
-                    label: Text('Clear: ${baseState.selectedType!.label}'),
-                    onPressed: () => baseState.setTypeFilter(null),
-                    visualDensity: VisualDensity.compact,
-                    labelStyle: const TextStyle(fontSize: 11),
-                  ),
-                ),
-            ],
+          child: TextButton.icon(
+            onPressed: onToggle,
+            icon: Icon(
+              visible
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              size: 18,
+            ),
+            label: Text(
+              visible ? 'Hide types' : 'Filter by type',
+              style: const TextStyle(fontSize: 13),
+            ),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+            ),
           ),
         ),
         AnimatedCrossFade(
           firstChild: const SizedBox.shrink(),
-          secondChild: _TypeChipRow(),
+          secondChild: SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              children: BaseType.values
+                  .map(
+                    (type) => Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: FilterChip(
+                        label: Text(type.label),
+                        selected: baseState.selectedTypes.contains(type),
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        labelStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) => baseState.toggleTypeFilter(type),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
           crossFadeState: visible
               ? CrossFadeState.showSecond
               : CrossFadeState.showFirst,
           duration: const Duration(milliseconds: 200),
         ),
       ],
-    );
-  }
-}
-
-class _TypeChipRow extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final baseState = context.watch<BaseState>();
-
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        children: BaseType.values
-            .map(
-              (type) => Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: FilterChip(
-                  label: Text(type.label),
-                  selected: baseState.selectedType == type,
-                  visualDensity: VisualDensity.compact,
-                  labelStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  onSelected: (_) => baseState.setTypeFilter(
-                    baseState.selectedType == type ? null : type,
-                  ),
-                ),
-              ),
-            )
-            .toList(),
-      ),
     );
   }
 }
