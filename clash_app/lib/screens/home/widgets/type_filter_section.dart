@@ -39,42 +39,46 @@ class TypeFilterSection extends StatelessWidget {
             style: TextButton.styleFrom(
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 4),
+              overlayColor: Colors.transparent,
             ),
           ),
         ),
-        AnimatedCrossFade(
-          firstChild: const SizedBox.shrink(),
-          secondChild: SizedBox(
+        if (visible)
+          SizedBox(
             height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              children: BaseType.values
-                  .map(
-                    (type) => Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: FilterChip(
-                        label: Text(type.label),
-                        selected: baseState.selectedTypes.contains(type),
-                        showCheckmark: false,
-                        visualDensity: VisualDensity.compact,
-                        labelStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+            child: Theme(
+              data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                children: BaseType.values
+                    .map(
+                      (type) => Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: FilterChip(
+                          label: Text(type.label),
+                          selected: baseState.selectedTypes.contains(type),
+                          showCheckmark: false,
+                          visualDensity: VisualDensity.compact,
+                          labelStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          onSelected: (_) => baseState.toggleTypeFilter(type),
+                          side: BorderSide(
+                            color: baseState.selectedTypes.contains(type)
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.outline,
+                            width: 1,
+                          ),
                         ),
-                        onSelected: (_) => baseState.toggleTypeFilter(type),
                       ),
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
+              ),
             ),
           ),
-          crossFadeState: visible
-              ? CrossFadeState.showSecond
-              : CrossFadeState.showFirst,
-          duration: const Duration(milliseconds: 200),
-        ),
       ],
     );
   }

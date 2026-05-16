@@ -47,6 +47,22 @@ class _ThCarouselState extends State<ThCarousel> {
   }
 
   @override
+  void didUpdateWidget(ThCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.villageFilter != oldWidget.villageFilter) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        final offset = context
+            .read<BaseState>()
+            .getCarouselScrollOffset(widget.villageFilter);
+        _scrollController.jumpTo(
+          offset.clamp(0.0, _scrollController.position.maxScrollExtent),
+        );
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
