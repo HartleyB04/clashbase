@@ -28,8 +28,11 @@ class BaseState extends ChangeNotifier {
   int? _selectedTownHall;
   Set<BaseType> _selectedTypes = {};
   VillageType? _selectedVillage;
+  int? _savedHomeTownHall;
+  int? _savedBuilderTownHall;
   SortOption _sortBy = SortOption.newest;
-  double _carouselScrollOffset = 0.0;
+  double _homeCarouselScrollOffset = 0.0;
+  double _builderCarouselScrollOffset = 0.0;
 
   StreamSubscription<List<Base>>? _basesSubscription;
 
@@ -55,8 +58,16 @@ class BaseState extends ChangeNotifier {
 
   bool isUpvoted(String baseId) => _upvotedBaseIds.contains(baseId);
   bool isSaved(String baseId) => _savedBaseIds.contains(baseId);
-  double get carouselScrollOffset => _carouselScrollOffset;
-  void saveCarouselScrollOffset(double offset) => _carouselScrollOffset = offset;
+  double getCarouselScrollOffset(VillageType village) =>
+      village == VillageType.builder ? _builderCarouselScrollOffset : _homeCarouselScrollOffset;
+
+  void saveCarouselScrollOffset(VillageType village, double offset) {
+    if (village == VillageType.builder) {
+      _builderCarouselScrollOffset = offset;
+    } else {
+      _homeCarouselScrollOffset = offset;
+    }
+  }
 
   // ── Stream subscription ───────────────────────────────────────────────────
 
@@ -176,16 +187,18 @@ class BaseState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sets the active village type filter and reapplies filters.
-  /// If switching to Builder Base and a TH level above 10 was selected,
-  /// the TH filter is also cleared since Builder Base only goes to BH10.
+  /// Switches village filter and remembers the TH selection for each village separately.
   void setVillageFilter(VillageType? village) {
-    _selectedVillage = village;
-    if (village == VillageType.builder &&
-        _selectedTownHall != null &&
-        _selectedTownHall! > 10) {
-      _selectedTownHall = null;
+    final currentIsBuilder = _selectedVillage == VillageType.builder;
+    if (currentIsBuilder) {
+      _savedBuilderTownHall = _selectedTownHall;
+    } else {
+      _savedHomeTownHall = _selectedTownHall;
     }
+    _selectedVillage = village;
+    _selectedTownHall = village == VillageType.builder
+        ? _savedBuilderTownHall
+        : _savedHomeTownHall;
     _applyFilters();
     notifyListeners();
   }

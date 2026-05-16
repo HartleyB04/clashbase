@@ -35,12 +35,13 @@ class _ThCarouselState extends State<ThCarousel> {
     super.initState();
     _scrollController = ScrollController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final offset = context.read<BaseState>().carouselScrollOffset;
+      final baseState = context.read<BaseState>();
+      final offset = baseState.getCarouselScrollOffset(widget.villageFilter);
       if (offset > 0 && _scrollController.hasClients) {
         _scrollController.jumpTo(offset);
       }
       _scrollController.addListener(() {
-        context.read<BaseState>().saveCarouselScrollOffset(_scrollController.offset);
+        baseState.saveCarouselScrollOffset(widget.villageFilter, _scrollController.offset);
       });
     });
   }
@@ -61,7 +62,6 @@ class _ThCarouselState extends State<ThCarousel> {
       child: ListView.builder(
         controller: _scrollController,
         scrollDirection: Axis.horizontal,
-        // Momentum / bouncing feel on the horizontal carousel.
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         itemCount: _itemCount,
@@ -74,7 +74,11 @@ class _ThCarouselState extends State<ThCarousel> {
           return GestureDetector(
             onTap: () =>
                 baseState.setTownHallFilter(isSelected ? null : level),
-            child: AnimatedContainer(
+            child: AnimatedScale(
+              scale: isSelected ? 1.12 : 1.0,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutBack,
+              child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
               width: 64,
@@ -122,6 +126,7 @@ class _ThCarouselState extends State<ThCarousel> {
                 ],
               ),
             ),
+          ),
           );
         },
       ),
