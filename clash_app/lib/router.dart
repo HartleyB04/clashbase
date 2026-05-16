@@ -1,5 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'models/base.dart';
@@ -10,6 +8,7 @@ import 'screens/home/home_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/saved/saved_screen.dart';
 import 'screens/submit_base/submit_base_screen.dart';
+import 'state/auth_state.dart';
 import 'widgets/main_scaffold.dart';
 
 /// Route name constants — use these instead of raw strings.
@@ -31,12 +30,13 @@ class AppRouter {
   AppRouter._();
 
   /// Creates the [GoRouter] instance with auth-based redirects.
-  static GoRouter createRouter(BuildContext context) {
+  /// [authState] is used as both the redirect source and the refresh listenable,
+  /// keeping Firebase Auth as a single source of truth via [AuthState].
+  static GoRouter createRouter(AuthState authState) {
     return GoRouter(
       initialLocation: AppRoutes.home,
       redirect: (context, state) {
-        final user = FirebaseAuth.instance.currentUser;
-        final isAuth = user != null;
+        final isAuth = authState.isAuthenticated;
         final isGoingToAuth = state.matchedLocation == AppRoutes.login ||
             state.matchedLocation == AppRoutes.register;
 
@@ -44,9 +44,7 @@ class AppRouter {
         if (isAuth && isGoingToAuth) return AppRoutes.home;
         return null;
       },
-      refreshListenable: GoRouterRefreshStream(
-        FirebaseAuth.instance.authStateChanges(),
-      ),
+      refreshListenable: authState,
       routes: [
         GoRoute(path: AppRoutes.login,    builder: (_, _) => const LoginScreen()),
         GoRoute(path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
@@ -67,18 +65,3 @@ class AppRouter {
   }
 }
 
-/// Makes GoRouter react to a stream (used for Firebase Auth state changes).
-class GoRouterRefreshStream extends ChangeNotifier {
-  GoRouterRefreshStream(Stream<dynamic> stream) {
-    notifyListeners();
-    _subscription = stream.listen((_) => notifyListeners());
-  }
-
-  late final dynamic _subscription;
-
-  @override
-  void dispose() {
-    _subscription.cancel();
-    super.dispose();
-  }
-}
