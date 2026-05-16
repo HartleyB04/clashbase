@@ -73,9 +73,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = _profileUser!;
     final baseState = context.watch<BaseState>();
 
-    // Compute stats from real data once bases are loaded.
-    // The stored user.baseCount / user.totalUpvotes are never incremented,
-    // so we derive them from the actual base list instead.
     final basesLoaded = !baseState.userBasesLoading;
     final liveBaseCount =
         basesLoaded ? baseState.userBases.length : null;

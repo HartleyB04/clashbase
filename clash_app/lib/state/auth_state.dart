@@ -75,8 +75,8 @@ class AuthState extends ChangeNotifier {
     try {
       _currentUser = await _authService.getUser(uid);
       notifyListeners();
-    } catch (_) {
-      // Non-fatal — user may just not have a profile doc yet.
+    } catch (e) {
+      debugPrint('AuthState.loadUser error: $e');
     }
   }
 
@@ -84,7 +84,8 @@ class AuthState extends ChangeNotifier {
   Future<AppUser?> fetchUser(String uid) async {
     try {
       return await _authService.getUser(uid);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('AuthState.fetchUser error: $e');
       return null;
     }
   }

@@ -40,8 +40,6 @@ final _loggedInUser = AppUser(
   uid: 'user-uid',
   username: 'tester',
   displayName: 'tester',
-  totalUpvotes: 0,
-  baseCount: 0,
   createdAt: DateTime(2024),
 );
 

@@ -22,8 +22,6 @@ final _ownUser = AppUser(
   uid: 'own-uid',
   username: 'hartley',
   displayName: 'Hartley',
-  totalUpvotes: 0,
-  baseCount: 0,
   createdAt: DateTime(2024),
 );
 
@@ -31,8 +29,6 @@ final _otherUser = AppUser(
   uid: 'other-uid',
   username: 'clashpro',
   displayName: 'ClashPro',
-  totalUpvotes: 0,
-  baseCount: 0,
   createdAt: DateTime(2024),
 );
 
@@ -240,7 +236,6 @@ void main() {
       ));
       await _pumpOwn(tester);
 
-      // baseCount = 2 bases, totalUpvotes = 17
       expect(find.text('2'), findsWidgets); // base count chip + possibly elsewhere
       expect(find.text('17'), findsOneWidget);
     });

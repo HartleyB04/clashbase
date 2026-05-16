@@ -7,8 +7,6 @@ class AppUser {
   final String displayName;
   final String? avatarUrl;
   final String? bio;
-  final int totalUpvotes;
-  final int baseCount;
   final DateTime createdAt;
 
   const AppUser({
@@ -17,8 +15,6 @@ class AppUser {
     required this.displayName,
     this.avatarUrl,
     this.bio,
-    required this.totalUpvotes,
-    required this.baseCount,
     required this.createdAt,
   });
 
@@ -30,8 +26,6 @@ class AppUser {
       displayName: json['displayName'] as String,
       avatarUrl: json['avatarUrl'] as String?,
       bio: json['bio'] as String?,
-      totalUpvotes: (json['totalUpvotes'] as num?)?.toInt() ?? 0,
-      baseCount: (json['baseCount'] as num?)?.toInt() ?? 0,
       createdAt: (json['createdAt'] as Timestamp).toDate(),
     );
   }
@@ -44,8 +38,6 @@ class AppUser {
       'displayName': displayName,
       'avatarUrl': avatarUrl,
       'bio': bio,
-      'totalUpvotes': totalUpvotes,
-      'baseCount': baseCount,
       'createdAt': Timestamp.fromDate(createdAt),
     };
   }
@@ -56,8 +48,6 @@ class AppUser {
     String? displayName,
     String? avatarUrl,
     String? bio,
-    int? totalUpvotes,
-    int? baseCount,
   }) {
     return AppUser(
       uid: uid,
@@ -65,8 +55,6 @@ class AppUser {
       displayName: displayName ?? this.displayName,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       bio: bio ?? this.bio,
-      totalUpvotes: totalUpvotes ?? this.totalUpvotes,
-      baseCount: baseCount ?? this.baseCount,
       createdAt: createdAt,
     );
   }

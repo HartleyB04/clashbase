@@ -17,8 +17,6 @@ void main() {
     uid: 'test-uid-123',
     username: 'testuser',
     displayName: 'testuser',
-    totalUpvotes: 0,
-    baseCount: 0,
     createdAt: DateTime(2024),
   );
 

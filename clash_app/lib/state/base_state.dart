@@ -91,8 +91,8 @@ class BaseState extends ChangeNotifier {
       _upvotedBaseIds = await _baseService.getUpvotedBaseIds(uid);
       _savedBaseIds = await _baseService.getSavedBaseIds(uid);
       notifyListeners();
-    } catch (_) {
-      // Non-fatal.
+    } catch (e) {
+      debugPrint('BaseState.loadUserInteractions error: $e');
     }
   }
 
@@ -117,8 +117,8 @@ class BaseState extends ChangeNotifier {
         _savedBaseIds.map((id) => _baseService.fetchBase(id)),
       );
       _savedBases = results.whereType<Base>().toList();
-    } catch (_) {
-      // Non-fatal — keep whatever was loaded before.
+    } catch (e) {
+      debugPrint('BaseState.loadSavedBases error: $e');
     }
     _savedBasesLoading = false;
     notifyListeners();
@@ -130,8 +130,8 @@ class BaseState extends ChangeNotifier {
     notifyListeners();
     try {
       _userBases = await _baseService.fetchBasesByAuthor(uid);
-    } catch (_) {
-      // Non-fatal.
+    } catch (e) {
+      debugPrint('BaseState.loadUserBases error: $e');
     }
     _userBasesLoading = false;
     notifyListeners();
@@ -233,7 +233,8 @@ class BaseState extends ChangeNotifier {
     try {
       await _baseService.createBase(base);
       return null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('BaseState.submitBase error: $e');
       return 'Failed to submit base. Please try again.';
     }
   }
@@ -253,7 +254,8 @@ class BaseState extends ChangeNotifier {
         notifyListeners();
       }
       return null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('BaseState.updateBase error: $e');
       return 'Failed to update base. Please try again.';
     }
   }
@@ -269,7 +271,8 @@ class BaseState extends ChangeNotifier {
       _applyFilters();
       notifyListeners();
       return null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('BaseState.deleteBase error: $e');
       return 'Failed to delete base. Please try again.';
     }
   }
@@ -290,7 +293,8 @@ class BaseState extends ChangeNotifier {
 
     try {
       await _baseService.toggleUpvote(baseId, userId, wasUpvoted);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('BaseState.toggleUpvote error: $e');
       // Revert on failure.
       if (wasUpvoted) {
         _upvotedBaseIds.add(baseId);
@@ -318,7 +322,8 @@ class BaseState extends ChangeNotifier {
 
     try {
       await _baseService.toggleSave(baseId, userId, wasSaved);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('BaseState.toggleSave error: $e');
       // Revert on failure.
       if (wasSaved) {
         _savedBaseIds.add(baseId);
