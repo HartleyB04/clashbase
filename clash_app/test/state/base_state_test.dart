@@ -180,10 +180,22 @@ void main() {
       expect(baseState.selectedTownHall, null);
     });
 
-    test('switching to builder keeps TH filter at 10 or below', () {
+    test('switching to builder restores builder saved TH (null if never set)', () {
       baseState.setTownHallFilter(8);
       baseState.setVillageFilter(VillageType.builder);
-      expect(baseState.selectedTownHall, 8);
+      // Each village independently remembers its own TH; builder was never set.
+      expect(baseState.selectedTownHall, null);
+    });
+
+    test('switching villages restores each village TH independently', () {
+      baseState.setVillageFilter(VillageType.home);
+      baseState.setTownHallFilter(12);
+      baseState.setVillageFilter(VillageType.builder);
+      baseState.setTownHallFilter(5);
+      baseState.setVillageFilter(VillageType.home);
+      expect(baseState.selectedTownHall, 12);
+      baseState.setVillageFilter(VillageType.builder);
+      expect(baseState.selectedTownHall, 5);
     });
 
     test('switching to home village does not clear TH filter', () {

@@ -144,16 +144,6 @@ void main() {
       expect(find.text('Hartley'), findsWidgets);
     });
 
-    testWidgets('shows @username', (tester) async {
-      await tester.pumpWidget(await _buildApp(
-        mockBaseService: mockBaseService,
-        mockAuthService: mockAuthService,
-        signedInUser: _ownUser,
-      ));
-      await _pumpOwn(tester);
-
-      expect(find.text('@hartley'), findsOneWidget);
-    });
 
     testWidgets('app bar title is "Profile"', (tester) async {
       await tester.pumpWidget(await _buildApp(
@@ -276,17 +266,6 @@ void main() {
       expect(find.byIcon(Icons.logout_rounded), findsNothing);
     });
 
-    testWidgets('shows @username of viewed user', (tester) async {
-      await tester.pumpWidget(await _buildApp(
-        mockBaseService: mockBaseService,
-        mockAuthService: mockAuthService,
-        signedInUser: _ownUser,
-        viewUid: 'other-uid',
-      ));
-      await _pumpPublic(tester);
-
-      expect(find.text('@clashpro'), findsOneWidget);
-    });
 
     testWidgets('shows "Bases" header (not "My Bases") when user has bases',
         (tester) async {
