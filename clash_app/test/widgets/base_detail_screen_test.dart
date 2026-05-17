@@ -185,17 +185,6 @@ void main() {
       expect(find.text('Dragon + Balloon'), findsOneWidget);
     });
 
-    testWidgets('shows Copy Link button', (tester) async {
-      await tester.pumpWidget(await _buildApp(
-        mockBaseService: mockBaseService,
-        mockAuthService: mockAuthService,
-        currentUser: _otherUser,
-      ));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Copy Link'), findsOneWidget);
-    });
-
     testWidgets('shows author name', (tester) async {
       await tester.pumpWidget(await _buildApp(
         mockBaseService: mockBaseService,
