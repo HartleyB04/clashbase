@@ -88,6 +88,7 @@ class _ThCarouselState extends State<ThCarousel> {
           final thColor = townHallColour(level, isBuilder: isBuilder);
 
           return GestureDetector(
+            key: ValueKey('${widget.villageFilter}-$level'),
             onTap: () =>
                 baseState.setTownHallFilter(isSelected ? null : level),
             child: AnimatedScale(

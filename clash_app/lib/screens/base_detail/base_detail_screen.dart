@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -255,7 +254,7 @@ class _DetailBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Type + village pills
+          // Type + village pills + action buttons
           Row(
             children: [
               _TypePill(label: base.baseType.label),
@@ -265,6 +264,10 @@ class _DetailBody extends StatelessWidget {
                 color: Theme.of(context).colorScheme.tertiaryContainer,
                 textColor: Theme.of(context).colorScheme.onTertiaryContainer,
               ),
+              const Spacer(),
+              UpvoteButton(base: base),
+              const SizedBox(width: 4),
+              SaveButton(base: base),
             ],
           ),
           const SizedBox(height: 12),
@@ -443,39 +446,27 @@ class _ActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        OutlinedButton.icon(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: base.copyLink));
-            if (!context.mounted) return;
+    return SizedBox(
+      width: double.infinity,
+      height: 44,
+      child: FilledButton.icon(
+        onPressed: () async {
+          final uri = Uri.tryParse(base.copyLink);
+          if (uri != null && await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          } else if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Link copied to clipboard!')),
+              const SnackBar(content: Text('Could not open link.')),
             );
-          },
-          icon: const Icon(Icons.copy_rounded, size: 16),
-          label: const Text('Copy Link'),
+          }
+        },
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFFE8710A),
+          foregroundColor: Colors.white,
         ),
-        const SizedBox(width: 8),
-        OutlinedButton.icon(
-          onPressed: () async {
-            final uri = Uri.tryParse(base.copyLink);
-            if (uri != null && await canLaunchUrl(uri)) {
-              await launchUrl(uri, mode: LaunchMode.externalApplication);
-            } else if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Could not open link.')),
-              );
-            }
-          },
-          icon: const Icon(Icons.open_in_browser_rounded, size: 16),
-          label: const Text('Open'),
-        ),
-        const Spacer(),
-        UpvoteButton(base: base),
-        const SizedBox(width: 4),
-        SaveButton(base: base),
-      ],
+        icon: const Icon(Icons.open_in_browser_rounded, size: 16),
+        label: const Text('Open in Clash'),
+      ),
     );
   }
 }

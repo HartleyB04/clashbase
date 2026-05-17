@@ -75,39 +75,135 @@ class _SortMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final baseState = context.watch<BaseState>();
 
-    final options = [
-      (SortOption.newest, 'Newest', Icons.schedule_rounded),
-      (SortOption.mostUpvoted, 'Most Upvoted', Icons.arrow_upward_rounded),
-      (SortOption.mostSaved, 'Most Saved', Icons.bookmark_rounded),
-    ];
-
-    return PopupMenuButton<SortOption>(
-      initialValue: baseState.sortBy,
-      onSelected: baseState.setSortOption,
+    return IconButton(
       icon: const Icon(Icons.sort_rounded),
       tooltip: 'Sort',
-      itemBuilder: (_) => options
-          .map(
-            (o) => PopupMenuItem(
-              value: o.$1,
-              child: Row(
-                children: [
-                  Icon(o.$3, size: 18),
-                  const SizedBox(width: 8),
-                  Text(o.$2),
-                  if (baseState.sortBy == o.$1) ...[
-                    const Spacer(),
-                    Icon(
-                      Icons.check_rounded,
-                      size: 16,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ],
-                ],
-              ),
+      onPressed: () => showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (_) => _SortSheet(
+          current: baseState.sortBy,
+          onSelect: (opt) {
+            baseState.setSortOption(opt);
+            Navigator.pop(context);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _SortSheet extends StatelessWidget {
+  const _SortSheet({required this.current, required this.onSelect});
+
+  final SortOption current;
+  final ValueChanged<SortOption> onSelect;
+
+  static const _options = [
+    (SortOption.newest, 'Newest', Icons.schedule_rounded, 'Latest submissions first'),
+    (SortOption.mostUpvoted, 'Most Upvoted', Icons.arrow_upward_rounded, 'Highest community rating'),
+    (SortOption.mostSaved, 'Most Saved', Icons.bookmark_rounded, 'Most bookmarked bases'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20, 12, 20, MediaQuery.of(context).padding.bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: colorScheme.onSurface.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(2),
             ),
-          )
-          .toList(),
+          ),
+          const SizedBox(height: 20),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Sort by',
+              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ..._options.map((o) {
+            final isSelected = current == o.$1;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: isSelected
+                    ? colorScheme.primary.withValues(alpha: 0.08)
+                    : colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onSelect(o.$1),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? colorScheme.primary.withValues(alpha: 0.15)
+                                : colorScheme.onSurface.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            o.$3,
+                            size: 20,
+                            color: isSelected
+                                ? colorScheme.primary
+                                : colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                o.$2,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected ? colorScheme.primary : null,
+                                ),
+                              ),
+                              Text(
+                                o.$4,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurface.withValues(alpha: 0.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isSelected)
+                          Icon(Icons.check_circle_rounded,
+                              size: 20, color: colorScheme.primary),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 }
