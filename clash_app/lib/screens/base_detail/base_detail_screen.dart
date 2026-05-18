@@ -153,6 +153,47 @@ class _DetailAppBar extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
+  void _showAuthorSheet(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).padding.bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SheetOption(
+              icon: Icons.edit_outlined,
+              label: 'Edit listing',
+              onTap: () { Navigator.pop(context); onEdit(); },
+            ),
+            const SizedBox(height: 8),
+            _SheetOption(
+              icon: Icons.delete_outline,
+              label: 'Delete listing',
+              color: colorScheme.error,
+              onTap: () { Navigator.pop(context); onDelete(); },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SliverAppBar(
@@ -200,33 +241,9 @@ class _DetailAppBar extends StatelessWidget {
       ),
       actions: [
         if (isAuthor)
-          PopupMenuButton<_AuthorAction>(
-            onSelected: (action) {
-              if (action == _AuthorAction.edit) onEdit();
-              if (action == _AuthorAction.delete) onDelete();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: _AuthorAction.edit,
-                child: Row(
-                  children: [
-                    Icon(Icons.edit_outlined, size: 18),
-                    SizedBox(width: 8),
-                    Text('Edit'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: _AuthorAction.delete,
-                child: Row(
-                  children: [
-                    Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                    SizedBox(width: 8),
-                    Text('Delete', style: TextStyle(color: Colors.red)),
-                  ],
-                ),
-              ),
-            ],
+          IconButton(
+            icon: const Icon(Icons.more_vert_rounded),
+            onPressed: () => _showAuthorSheet(context),
           ),
         const SizedBox(width: 8),
       ],
@@ -234,7 +251,51 @@ class _DetailAppBar extends StatelessWidget {
   }
 }
 
-enum _AuthorAction { edit, delete }
+class _SheetOption extends StatelessWidget {
+  const _SheetOption({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final effectiveColor = color ?? colorScheme.onSurface;
+    return Material(
+      color: color != null
+          ? color!.withValues(alpha: 0.07)
+          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: effectiveColor),
+              const SizedBox(width: 14),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: effectiveColor,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Scrollable body

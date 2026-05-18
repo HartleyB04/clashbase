@@ -478,16 +478,28 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   }
 
   Widget _buildBaseTypeDropdown() {
-    return DropdownButtonFormField<BaseType>(
-      initialValue: _selectedType,
-      decoration: const InputDecoration(
-        labelText: 'Base type',
-        prefixIcon: Icon(Icons.shield_outlined),
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (_) => _BaseTypeSheet(
+          current: _selectedType,
+          onSelect: (t) {
+            setState(() => _selectedType = t);
+            Navigator.pop(context);
+          },
+        ),
       ),
-      items: BaseType.values
-          .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
-          .toList(),
-      onChanged: (v) => setState(() => _selectedType = v!),
+      child: InputDecorator(
+        decoration: const InputDecoration(
+          labelText: 'Base type',
+          prefixIcon: Icon(Icons.shield_outlined),
+          suffixIcon: Icon(Icons.keyboard_arrow_down_rounded),
+        ),
+        child: Text(_selectedType.label, style: textTheme.bodyMedium),
+      ),
     );
   }
 
@@ -580,6 +592,83 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _BaseTypeSheet extends StatelessWidget {
+  const _BaseTypeSheet({required this.current, required this.onSelect});
+
+  final BaseType current;
+  final ValueChanged<BaseType> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).padding.bottom + 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: colorScheme.onSurface.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Base type',
+              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...BaseType.values.map((t) {
+            final isSelected = current == t;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: isSelected
+                    ? colorScheme.primary.withValues(alpha: 0.08)
+                    : colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onSelect(t),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            t.label,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: isSelected ? colorScheme.primary : null,
+                            ),
+                          ),
+                        ),
+                        if (isSelected)
+                          Icon(Icons.check_circle_rounded, size: 20, color: colorScheme.primary),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

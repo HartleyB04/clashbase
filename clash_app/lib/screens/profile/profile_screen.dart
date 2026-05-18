@@ -54,6 +54,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text('You will need to sign back in to access your account.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      // ignore: use_build_context_synchronously
+      context.read<AuthState>().signOut();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loadingUser) {
@@ -91,7 +118,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             IconButton(
               icon: const Icon(Icons.logout_rounded),
               tooltip: 'Sign out',
-              onPressed: () => context.read<AuthState>().signOut(),
+              onPressed: () => _confirmSignOut(context),
             ),
         ],
       ),
