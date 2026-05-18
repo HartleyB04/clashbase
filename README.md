@@ -34,7 +34,7 @@ Base strategy in CoC is not one-size-fits-all. Different game modes demand entir
 
 ### Base Detail Screen
 - **Full metadata view** — Expandable header image, TH/BH badge, base type pill, village pill, description, tags, and Clan Castle troops (Home Village only).
-- **Open in Clash** — A prominent orange button opens the share link directly in the device browser, which forwards into the game. No clipboard step required.
+- **Open in Clash** — A prominent orange button opens the share link directly in the device browser, which forwards into the game. No clipboard step required. On a simulator without the game, the browser page will load but the in-game redirect won't fire — this is expected behaviour.
 - **Upvote & Save** — Optimistic updates respond instantly; counts revert silently if the network request fails.
 - **Author attribution** — Tapping the author row navigates to their public profile.
 - **Edit & Delete (authors only)** — A bottom-sheet menu (matching the app's modal style) gives authors access to edit all fields or delete the listing. Deletion requires confirmation. Changes reflect immediately across all screens.
@@ -145,9 +145,9 @@ Firebase Authentication (email/password). Auth state changes are observed via a 
 `image_picker` — camera roll access for uploading a base screenshot when submitting. The image area in the submit screen opens the photo picker. Permissions are requested at the point of use with a graceful fallback if denied.
 
 ### Tested On
-- **Android** — SUPPORTED | andriod studio, API level 37, Pixel 10 Andriod 17.0 ("CinnamonBun") | arm64
-- **iOS** — SUPPORTED | simulator (X Code), iOS 26.2, iPhone 13
-- **chrome** - UNSUPPORTED |
+- **Android** — SUPPORTED | tested with: andriod studio, API level 37, Pixel 10 Andriod 17.0 ("CinnamonBun") | arm64
+- **iOS** — SUPPORTED | tested with: simulator (X Code), iOS 26.2, iPhone 13, iPhone 17 Pro, iPhone 17 Pro Max
+- **chrome** - UNSUPPORTED | Cards aren't designed for large windows & No upload image support
 
 ---
 

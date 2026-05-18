@@ -9,6 +9,4 @@
 
 # mil 
 clash_app/firestore.rules
-
-
-
+users.txt
