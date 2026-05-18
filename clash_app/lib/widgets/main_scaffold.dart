@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-// import '../utils/constants.dart';
+import 'package:clash_app/screens/submit_base/submit_base_screen.dart';
 
 /// Persistent bottom navigation shell wrapping the main app tabs.
 class MainScaffold extends StatelessWidget {
@@ -23,7 +23,33 @@ class MainScaffold extends StatelessWidget {
         data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
         child: BottomNavigationBar(
         currentIndex: _selectedIndex(context),
-        onTap: (i) {
+        onTap: (i) async {
+          final current = _selectedIndex(context);
+          if (current == 1 && i != 1 && SubmitBaseScreen.dirtyNotifier.value) {
+            final discard = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Discard changes?'),
+                content: const Text('You have unsaved changes. Leaving this page will lose your progress.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('Keep editing'),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(ctx).colorScheme.error,
+                    ),
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Discard'),
+                  ),
+                ],
+              ),
+            );
+            if (discard != true) return;
+          }
+          if (!context.mounted) return;
+          // ignore: use_build_context_synchronously
           switch (i) {
             case 0: context.go('/home');
             case 1: context.go('/submit');

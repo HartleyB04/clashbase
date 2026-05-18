@@ -21,6 +21,9 @@ class SubmitBaseScreen extends StatefulWidget {
   /// When non-null, the screen operates in edit mode.
   final Base? existingBase;
 
+  /// Notifier so the nav bar can check for unsaved changes before switching tabs.
+  static final dirtyNotifier = ValueNotifier<bool>(false);
+
   @override
   State<SubmitBaseScreen> createState() => _SubmitBaseScreenState();
 }
@@ -37,12 +40,45 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
 
   File? _selectedImage;
   bool _isSubmitting = false;
+  bool _isDirty = false;
   int? _detectedTownHall;
   BaseType _selectedType = BaseType.war;
   VillageType _detectedVillage = VillageType.home;
   final List<String> _tags = [];
 
   bool get _isEditMode => widget.existingBase != null;
+
+  void _markDirty() {
+    if (!_isDirty) {
+      setState(() => _isDirty = true);
+      SubmitBaseScreen.dirtyNotifier.value = true;
+    }
+  }
+
+  Future<bool> _confirmDiscard() async {
+    if (!_isDirty) return true;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Discard changes?'),
+        content: const Text('You have unsaved changes. Leaving this page will lose your progress.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
 
   @override
   void initState() {
@@ -62,6 +98,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
 
   @override
   void dispose() {
+    SubmitBaseScreen.dirtyNotifier.value = false;
     _titleController.dispose();
     _linkController.dispose();
     _descriptionController.dispose();
@@ -71,6 +108,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   }
 
   void _onLinkChanged(String value) {
+    _markDirty();
     final detectedTH = Validators.parseTownHallLevel(value);
     final detectedVillage = Validators.parseVillageType(value);
     setState(() {
@@ -89,6 +127,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       );
       if (picked == null) return;
       setState(() => _selectedImage = File(picked.path));
+      _markDirty();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -104,10 +143,15 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     if (_tags.contains(cleaned)) return;
     if (_tags.length >= 5) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Maximum 5 tags allowed.')),
+        SnackBar(
+          content: const Text('Maximum 5 tags allowed.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
       );
       return;
     }
+    _markDirty();
     setState(() {
       _tags.add(cleaned);
       _tagController.clear();
@@ -121,9 +165,10 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All required fields must be filled in correctly.'),
+        SnackBar(
+          content: const Text('All required fields must be filled in correctly.'),
           behavior: SnackBarBehavior.floating,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
       return;
@@ -279,7 +324,15 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await _confirmDiscard() && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(_isEditMode ? 'Edit base' : 'Submit base'),
       ),
@@ -316,6 +369,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
           ),
           if (_isSubmitting) _buildLoadingOverlay(),
         ],
+      ),
       ),
     );
   }
@@ -454,6 +508,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       ),
       validator: Validators.title,
       maxLength: 60,
+      onChanged: (_) => _markDirty(),
     );
   }
 
@@ -468,6 +523,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
           current: _selectedType,
           onSelect: (t) {
             setState(() => _selectedType = t);
+            _markDirty();
             Navigator.pop(context);
           },
         ),
@@ -488,6 +544,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       controller: _descriptionController,
       maxLines: 3,
       maxLength: 300,
+      onChanged: (_) => _markDirty(),
       decoration: const InputDecoration(
         labelText: 'Description (optional)',
         hintText: 'Describe your base strategy...',
@@ -503,6 +560,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       controller: _clanCastleController,
       maxLines: 2,
       maxLength: 150,
+      onChanged: (_) => _markDirty(),
       decoration: const InputDecoration(
         labelText: 'Clan Castle troops (optional)',
         hintText: 'e.g. Dragon, Balloons x2',

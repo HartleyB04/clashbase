@@ -102,11 +102,9 @@ Future<Widget> _buildApp({
   );
 }
 
-// Finds any PopupMenuButton regardless of type parameter.
-// find.byType(PopupMenuButton) looks for PopupMenuButton<dynamic> which does
-// not match PopupMenuButton<_AuthorAction> due to Dart's reified generics.
+// Finds the author actions IconButton (more_vert) in the app bar.
 final _popupMenuFinder =
-    find.byWidgetPredicate((w) => w is PopupMenuButton);
+    find.byWidgetPredicate((w) => w is IconButton && (w.icon is Icon) && (w.icon as Icon).icon == Icons.more_vert_rounded);
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -258,7 +256,7 @@ void main() {
 
       await tester.tap(_popupMenuFinder);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.text('Delete listing'));
       await tester.pumpAndSettle();
 
       expect(find.text('Delete base?'), findsOneWidget);
@@ -277,7 +275,7 @@ void main() {
 
       await tester.tap(_popupMenuFinder);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.text('Delete listing'));
       await tester.pumpAndSettle();
 
       // Tap the red Delete button in the AlertDialog
@@ -298,7 +296,7 @@ void main() {
 
       await tester.tap(_popupMenuFinder);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.text('Delete listing'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Cancel'));
@@ -319,7 +317,7 @@ void main() {
 
       await tester.tap(_popupMenuFinder);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.text('Edit listing'));
       await tester.pumpAndSettle();
 
       expect(find.text('Edit Screen'), findsOneWidget);
