@@ -41,7 +41,7 @@ class ThBadge extends StatelessWidget {
         ],
       ),
       child: Text(
-        'TH$level',
+        '${isBuilder ? 'BH' : 'TH'}$level',
         style: TextStyle(
           fontSize: fontSize,
           fontWeight: FontWeight.w800,
