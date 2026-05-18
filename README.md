@@ -18,13 +18,39 @@ Base strategy in CoC is not one-size-fits-all. Different game modes demand entir
 
 ## Features
 
-- **Browse** — Real-time feed of community bases, filterable by Town Hall level, village type (Home Village / Builder Base), and base type (War / Trophy / Farming). Sort by newest, most upvoted, or most saved.
-- **Submit a Base** — Upload a screenshot from your camera roll, paste your CoC share link, add a title, description, tags, and specify your Clan Castle troops. The share link is validated and the Town Hall level is detected automatically.
-- **Base Detail View** — Full-screen image, all base metadata, one-tap copy of the share link to clipboard, upvote and save actions.
-- **Edit & Delete** — Authors can edit any field of their submitted base or delete it entirely. A confirmation dialog prevents accidental deletion. Changes reflect immediately across all screens.
-- **Saved Bases** — A personal collection of bases you have saved. Swipe left on any entry to unsave. Pull to refresh.
-- **User Profiles** — Your own profile shows your submitted bases, total upvotes received, and base count, computed live from your submissions. Public profiles are accessible by tapping an author's name on any base — useful for following builders whose work you trust.
-- **Authentication** — Email and password sign up, sign in, and sign out via Firebase Authentication. Handles edge cases including duplicate accounts, weak passwords, and network errors with clear user feedback.
+### Browse Screen
+- **Real-time feed** — Community bases stream live from Firestore, filterable by Town Hall / Builder Hall level, village type (Home Village / Builder Base), and base type (War / CWL / Ranked / Farming / Fun). Sort by newest, most upvoted, or most saved.
+- **TH/BH Carousel** — Horizontal scrolling carousel of hall-level selectors with per-village scroll position memory; the selected level grows with a spring animation (`easeOutBack`). Switching between Home Village and Builder Base independently restores each carousel's last scroll position and selected hall.
+- **Fluid village toggle** — A custom segmented control with a liquid sliding-pill animation (leading edge advances first, trailing edge follows) for switching between Home Village and Builder Base.
+- **Page transition animations** — Tab switches use a fade transition; pushing to detail or edit screens uses a slide-from-right transition.
+- **Styled base cards** — Border colour is derived from the Town Hall tier of each base. Badges display the correct label (`TH{n}` for Home Village, `BH{n}` for Builder Base). Cards show the base type, upvote count, save count, author name, and relative timestamp.
+- **Multi-select type filter** — Collapsible chip row (animated height expand/collapse) lets players filter by multiple base types simultaneously. Selected chips are highlighted with a primary-colour border.
+
+### Submit / Edit Screen
+- **Link parsing** — Pasting a Clash of Clans share link automatically detects and pre-fills the Town Hall or Builder Hall level and village type. No manual selection needed.
+- **Link validation** — The link is checked for authenticity (correct domain, format, and decodable payload) before submission is allowed. An error snackbar identifies the problem if the link is invalid.
+- **Image picker** — Tapping the image area opens the device photo library directly. In edit mode, the existing base image is shown with a "tap to replace" affordance.
+- **Inline validation feedback** — Attempting to submit with missing or invalid fields shows a floating snackbar ("All required fields must be filled in correctly.") in addition to per-field inline errors.
+
+### Base Detail Screen
+- **Full metadata view** — Expandable header image, TH/BH badge, base type pill, village pill, description, tags, and Clan Castle troops (Home Village only).
+- **Open in Clash** — A prominent orange button opens the share link directly in the device browser, which forwards into the game. No clipboard step required.
+- **Upvote & Save** — Optimistic updates respond instantly; counts revert silently if the network request fails.
+- **Author attribution** — Tapping the author row navigates to their public profile.
+- **Edit & Delete (authors only)** — A bottom-sheet menu (matching the app's modal style) gives authors access to edit all fields or delete the listing. Deletion requires confirmation. Changes reflect immediately across all screens.
+
+### Saved Screen
+- **Personal collection** — All bases you have saved, displayed in the same card format as the browse feed.
+- **Swipe to unsave** — Swipe left on any card to remove it from your saved list.
+- **Pull to refresh** — Pulls the latest saved state from Firestore.
+
+### Profile Screen
+- **Own profile** — Displays your display name, join date, submitted bases, and total upvotes received across all your bases (computed live). A "My Bases" section lists all your submissions.
+- **Public profiles** — Accessible by tapping any author name on a base detail screen. Shows the same stats and base list for that user.
+- **Sign-out confirmation** — Tapping the sign-out icon presents a confirmation dialog before signing out.
+
+### Authentication
+- Email and password sign-up, sign-in, and sign-out via Firebase Authentication. Handles duplicate accounts, weak passwords, wrong credentials, and network errors with descriptive feedback.
 
 ---
 

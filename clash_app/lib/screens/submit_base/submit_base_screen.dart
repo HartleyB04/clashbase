@@ -97,34 +97,6 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     }
   }
 
-  void _showImageSourceSheet() {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Take a photo'),
-              onTap: () {
-                Navigator.pop(context);
-                _pickImage(ImageSource.camera);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
-              onTap: () {
-                Navigator.pop(context);
-                _pickImage(ImageSource.gallery);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   void _addTag(String tag) {
     final cleaned = tag.trim().toLowerCase();
@@ -147,7 +119,15 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('All required fields must be filled in correctly.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     if (!_isEditMode) {
       final imageError = Validators.imageFile(_selectedImage);
@@ -345,7 +325,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     final hasExistingImage = existingUrl != null && existingUrl.isNotEmpty;
 
     return GestureDetector(
-      onTap: _showImageSourceSheet,
+      onTap: () => _pickImage(ImageSource.gallery),
       child: Container(
         height: 200,
         decoration: BoxDecoration(
@@ -407,7 +387,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Tap to choose from camera or gallery',
+                        'Tap to choose from gallery',
                         style: TextStyle(
                             fontSize: 12, color: Colors.grey.shade400),
                       ),
