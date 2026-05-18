@@ -81,12 +81,29 @@ Most competing platforms (Reddit threads, YouTube videos, third-party websites) 
 ## Technical Details
 
 ### Test Account
+
 | Field | Value |
 |-------|-------|
 | Email | `testuser@clashbase.app` |
 | Password | `TestUser123` |
 
 *This account has pre-seeded base submissions across multiple Town Hall levels so the browse feed and profile are populated for evaluation.*
+
+### Submitting a Test Base
+
+Use any of the links and the example photo below to submit a base end-to-end.
+
+**Example photo** (save to device camera roll first):
+
+![Example base screenshot](example_photo/exampleBase.jpg)
+
+**Example share links** (paste into the link field — TH level and village type are detected automatically):
+
+| Base | Link |
+|------|------|
+| TH18 Home Village | `https://link.clashofclans.com/en/?action=OpenLayout&id=TH18%3AHV%3AAAAAVwAAAAHd9BhmQsaC9K3BBlopySCq` |
+| TH12 Home Village | `https://link.clashofclans.com/en/?action=OpenLayout&id=TH12%3AHV%3AAAAAMQAAAAJKXDhc_SrCDCzqWdG0651D` |
+| BH9 Builder Base  | `https://link.clashofclans.com/en/?action=OpenLayout&id=TH9%3ABB2%3AAAAAMQAAAAJ1Vfo6ZSqND13IZwPWPr-T` |
 
 ### Project Structure
 

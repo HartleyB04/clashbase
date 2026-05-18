@@ -126,6 +126,18 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
         imageQuality: 85,
       );
       if (picked == null) return;
+      final bytes = await picked.length();
+      if (bytes > 10 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Image must be under 10 MB.'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        return;
+      }
       setState(() => _selectedImage = File(picked.path));
       _markDirty();
     } catch (e) {
