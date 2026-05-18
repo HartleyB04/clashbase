@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -37,8 +39,26 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _navigate() async {
     final authState = context.read<AuthState>();
 
-    // Minimum splash duration so the screen doesn't flash by.
-    await Future.delayed(const Duration(milliseconds: 1500));
+    // Wait for both: minimum splash time AND auth fully resolved.
+    // Whichever takes longer wins — no more login flash for returning users.
+    final authReady = Completer<void>();
+    void listener() {
+      if (!authState.isInitializing && !authReady.isCompleted) {
+        authReady.complete();
+      }
+    }
+    if (!authState.isInitializing) {
+      authReady.complete();
+    } else {
+      authState.addListener(listener);
+    }
+
+    await Future.wait([
+      Future.delayed(const Duration(milliseconds: 1200)),
+      authReady.future,
+    ]);
+
+    authState.removeListener(listener);
     if (!mounted) return;
 
     if (authState.isAuthenticated) {

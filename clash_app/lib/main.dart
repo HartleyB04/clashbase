@@ -54,13 +54,14 @@ class _AppWithAuthState extends State<_AppWithAuth> {
     super.initState();
     final authState = context.read<AuthState>();
     final baseState = context.read<BaseState>();
-    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) async {
       if (user != null) {
-        authState.loadUser(user.uid);
+        await authState.loadUser(user.uid);
         baseState.loadUserInteractions(user.uid);
       } else {
         baseState.clearInteractions();
       }
+      authState.markInitialized();
     });
   }
 

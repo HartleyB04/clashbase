@@ -381,7 +381,7 @@ class _BasesSection extends StatelessWidget {
     }
 
     return SliverList.builder(
-      itemCount: bases.length + 1,
+      itemCount: bases.length + 2,
       itemBuilder: (context, index) {
         if (index == 0) {
           return Padding(
@@ -394,6 +394,9 @@ class _BasesSection extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
           );
+        }
+        if (index == bases.length + 1) {
+          return const SizedBox(height: 40);
         }
         final base = bases[index - 1];
         return BaseCard(

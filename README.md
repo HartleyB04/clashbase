@@ -145,10 +145,9 @@ Firebase Authentication (email/password). Auth state changes are observed via a 
 `image_picker` — camera roll access for uploading a base screenshot when submitting. The image area in the submit screen opens the photo picker. Permissions are requested at the point of use with a graceful fallback if denied.
 
 ### Tested On
-- **Android** — andriod studio, API level 37, Pixel 10 Andriod 17.0 ("CinnamonBun") | arm64
-- **iOS** — simulator (X Code), iOS 26.2, iPhone 13
-
-No known device incompatibilities.
+- **Android** — SUPPORTED | andriod studio, API level 37, Pixel 10 Andriod 17.0 ("CinnamonBun") | arm64
+- **iOS** — SUPPORTED | simulator (X Code), iOS 26.2, iPhone 13
+- **chrome** - UNSUPPORTED |
 
 ---
 

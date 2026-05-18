@@ -10,6 +10,7 @@ class AuthState extends ChangeNotifier {
 
   AppUser? _currentUser;
   bool _isLoading = false;
+  bool _isInitializing = true;
   String? _errorMessage;
 
   AuthState({AuthService? authService})
@@ -26,6 +27,16 @@ class AuthState extends ChangeNotifier {
 
   /// Whether a user is currently signed in.
   bool get isAuthenticated => _currentUser != null;
+
+  /// True until the first Firebase auth event has been fully processed.
+  bool get isInitializing => _isInitializing;
+
+  /// Called by main.dart once the first auth event resolves.
+  void markInitialized() {
+    if (!_isInitializing) return;
+    _isInitializing = false;
+    notifyListeners();
+  }
 
   /// Stream of Firebase Auth state changes — used by GoRouter to redirect.
   Stream<User?> get authStateChanges => _authService.authStateChanges;
