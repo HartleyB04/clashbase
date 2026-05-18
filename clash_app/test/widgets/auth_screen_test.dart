@@ -67,11 +67,11 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('LoginScreen', () {
-    testWidgets('renders ClashBase title', (tester) async {
+    testWidgets('renders Clash Base title', (tester) async {
       await tester.pumpWidget(_buildApp(mockAuthService: mockAuthService));
       await tester.pump();
 
-      expect(find.text('ClashBase'), findsOneWidget);
+      expect(find.text('Clash Base'), findsOneWidget);
     });
 
     testWidgets('renders email and password fields', (tester) async {
