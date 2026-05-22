@@ -28,6 +28,26 @@ class AuthState extends ChangeNotifier {
   /// Whether a user is currently signed in.
   bool get isAuthenticated => _currentUser != null;
 
+  /// Whether the signed-in user has verified their email address.
+  bool get isEmailVerified => _authService.isEmailVerified;
+
+  /// Sends a verification email to the current user.
+  Future<void> sendVerificationEmail() async {
+    try {
+      await _authService.sendEmailVerification();
+    } catch (_) {
+      // Silently ignore — the UI handles retry via the resend button.
+    }
+  }
+
+  /// Reloads the Firebase Auth token and notifies listeners so GoRouter
+  /// re-evaluates the redirect. Returns true if now verified.
+  Future<bool> reloadForVerification() async {
+    final verified = await _authService.reloadAndCheckVerified();
+    notifyListeners();
+    return verified;
+  }
+
   /// True until the first Firebase auth event has been fully processed.
   bool get isInitializing => _isInitializing;
 
