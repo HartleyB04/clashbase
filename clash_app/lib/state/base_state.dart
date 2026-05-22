@@ -27,7 +27,7 @@ class BaseState extends ChangeNotifier {
 
   int? _selectedTownHall;
   Set<BaseType> _selectedTypes = {};
-  VillageType? _selectedVillage;
+  VillageType? _selectedVillage = VillageType.home;
   int? _savedHomeTownHall;
   int? _savedBuilderTownHall;
   SortOption _sortBy = SortOption.newest;
@@ -115,6 +115,7 @@ class BaseState extends ChangeNotifier {
     _upvotedBaseIds = {};
     _savedBaseIds = {};
     _savedBases = [];
+    _userBases = [];
     notifyListeners();
   }
 
@@ -214,7 +215,7 @@ class BaseState extends ChangeNotifier {
   void clearFilters() {
     _selectedTownHall = null;
     _selectedTypes = {};
-    _selectedVillage = null;
+    _selectedVillage = VillageType.home;
     _sortBy = SortOption.newest;
     _applyFilters();
     notifyListeners();

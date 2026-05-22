@@ -56,7 +56,7 @@ void main() {
       expect(baseState.errorMessage, null);
       expect(baseState.selectedTownHall, null);
       expect(baseState.selectedTypes, isEmpty);
-      expect(baseState.selectedVillage, null);
+      expect(baseState.selectedVillage, VillageType.home);
       expect(baseState.sortBy, SortOption.newest);
     });
   });
@@ -84,8 +84,10 @@ void main() {
       baseState.startListening();
     });
 
-    test('no filters returns all bases', () {
-      expect(baseState.bases.length, 4);
+    test('default state shows only home village bases', () {
+      // Village filter defaults to home — builder base (id 3) is excluded.
+      expect(baseState.bases.length, 3);
+      expect(baseState.bases.every((b) => b.villageType == VillageType.home), true);
     });
 
     test('TH level filter returns only matching bases', () {
@@ -100,8 +102,10 @@ void main() {
     });
 
     test('base type filter returns only matching bases', () {
+      // Village filter is home by default; only 1 war base is home village (id 1).
+      // id 3 is war but builder base — excluded by the village filter.
       baseState.toggleTypeFilter(BaseType.war);
-      expect(baseState.bases.length, 2);
+      expect(baseState.bases.length, 1);
       expect(baseState.bases.every((b) => b.baseType == BaseType.war), true);
     });
 
@@ -117,7 +121,8 @@ void main() {
       baseState.toggleTypeFilter(BaseType.war);
       baseState.toggleTypeFilter(BaseType.war);
       expect(baseState.selectedTypes, isEmpty);
-      expect(baseState.bases.length, 4);
+      // Back to just the home village default — 3 home village bases.
+      expect(baseState.bases.length, 3);
     });
 
     test('village filter returns only home village bases', () {
@@ -141,22 +146,24 @@ void main() {
       expect(baseState.bases.first.baseId, '1');
     });
 
-    test('clearing filters restores all bases', () {
+    test('clearing filters restores home village bases', () {
       baseState.setTownHallFilter(15);
       baseState.toggleTypeFilter(BaseType.war);
       expect(baseState.bases.length, 1);
 
       baseState.clearFilters();
-      expect(baseState.bases.length, 4);
+      // clearFilters resets village to home — 3 home village bases shown.
+      expect(baseState.bases.length, 3);
       expect(baseState.selectedTownHall, null);
       expect(baseState.selectedTypes, isEmpty);
-      expect(baseState.selectedVillage, null);
+      expect(baseState.selectedVillage, VillageType.home);
     });
 
     test('setTownHallFilter to null clears TH filter', () {
       baseState.setTownHallFilter(15);
       baseState.setTownHallFilter(null);
-      expect(baseState.bases.length, 4);
+      // Village filter still active (home) — shows all 3 home village bases.
+      expect(baseState.bases.length, 3);
     });
   });
 
