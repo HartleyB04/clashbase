@@ -61,7 +61,9 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Discard changes?'),
-        content: const Text('You have unsaved changes. Leaving this page will lose your progress.'),
+        content: const Text(
+          'You have unsaved changes. Leaving this page will lose your progress.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -148,7 +150,6 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     }
   }
 
-
   void _addTag(String tag) {
     final cleaned = tag.trim().toLowerCase();
     if (cleaned.isEmpty) return;
@@ -178,7 +179,9 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('All required fields must be filled in correctly.'),
+          content: const Text(
+            'All required fields must be filled in correctly.',
+          ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
@@ -190,7 +193,10 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       final imageError = Validators.imageFile(_selectedImage);
       if (imageError != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(imageError), backgroundColor: AppColours.error),
+          SnackBar(
+            content: Text(imageError),
+            backgroundColor: AppColours.error,
+          ),
         );
         return;
       }
@@ -200,7 +206,8 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Could not detect Town Hall level from link. Check the link is correct.'),
+            'Could not detect Town Hall level from link. Check the link is correct.',
+          ),
           backgroundColor: AppColours.error,
         ),
       );
@@ -252,7 +259,8 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       description: _descriptionController.text.trim().isEmpty
           ? null
           : _descriptionController.text.trim(),
-      clanCastle: _detectedVillage == VillageType.home &&
+      clanCastle:
+          _detectedVillage == VillageType.home &&
               _clanCastleController.text.trim().isNotEmpty
           ? _clanCastleController.text.trim()
           : null,
@@ -305,7 +313,8 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       'description': _descriptionController.text.trim().isEmpty
           ? null
           : _descriptionController.text.trim(),
-      'clanCastle': _detectedVillage == VillageType.home &&
+      'clanCastle':
+          _detectedVillage == VillageType.home &&
               _clanCastleController.text.trim().isNotEmpty
           ? _clanCastleController.text.trim()
           : null,
@@ -345,43 +354,49 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
         }
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditMode ? 'Edit base' : 'Submit base'),
-      ),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildImagePicker(),
-                  const SizedBox(height: 20),
-                  _buildLinkField(),
-                  const SizedBox(height: 12),
-                  _buildTownHallIndicator(),
-                  const SizedBox(height: 16),
-                  _buildTitleField(),
-                  const SizedBox(height: 16),
-                  _buildBaseTypeDropdown(),
-                  const SizedBox(height: 16),
-                  _buildDescriptionField(),
-                  const SizedBox(height: 16),
-                  _buildTagsField(),
-                  const SizedBox(height: 32),
-                  _buildClanCastleField(),
-                  const SizedBox(height: 32),
-                  _buildSubmitButton(),
-                  const SizedBox(height: 20),
-                ],
+        appBar: AppBar(title: Text(_isEditMode ? 'Edit base' : 'Submit base')),
+        body: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  inputDecorationTheme: Theme.of(context).inputDecorationTheme
+                      .copyWith(
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                      ),
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildImagePicker(),
+                      const SizedBox(height: 20),
+                      _buildLinkField(),
+                      const SizedBox(height: 12),
+                      _buildTownHallIndicator(),
+                      const SizedBox(height: 16),
+                      _buildTitleField(),
+                      const SizedBox(height: 16),
+                      _buildBaseTypeDropdown(),
+                      const SizedBox(height: 16),
+                      _buildDescriptionField(),
+                      const SizedBox(height: 16),
+                      _buildTagsField(),
+                      const SizedBox(height: 32),
+                      _buildClanCastleField(),
+                      const SizedBox(height: 32),
+                      _buildSubmitButton(),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-          if (_isSubmitting) _buildLoadingOverlay(),
-        ],
-      ),
+            if (_isSubmitting) _buildLoadingOverlay(),
+          ],
+        ),
       ),
     );
   }
@@ -409,56 +424,58 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
                 ),
               )
             : hasExistingImage
-                ? Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: CachedNetworkImage(
-                          imageUrl: existingUrl,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: double.infinity,
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.black38,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.edit, color: Colors.white, size: 32),
-                              SizedBox(height: 6),
-                              Text(
-                                'Tap to replace image',
-                                style: TextStyle(color: Colors.white),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.add_photo_alternate_outlined,
-                          size: 48, color: Colors.grey.shade400),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Add base screenshot',
-                        style: TextStyle(color: Colors.grey.shade600),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Tap to choose from gallery',
-                        style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade400),
-                      ),
-                    ],
+            ? Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: CachedNetworkImage(
+                      imageUrl: existingUrl,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                    ),
                   ),
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black38,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.edit, color: Colors.white, size: 32),
+                          SizedBox(height: 6),
+                          Text(
+                            'Tap to replace image',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 48,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Add base screenshot',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tap to choose from gallery',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -495,8 +512,11 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.check_circle,
-              color: townHallColour(_detectedTownHall!), size: 18),
+          Icon(
+            Icons.check_circle,
+            color: townHallColour(_detectedTownHall!),
+            size: 18,
+          ),
           const SizedBox(width: 8),
           Text(
             'TH$_detectedTownHall · ${_detectedVillage.label} detected',
@@ -607,11 +627,13 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
           Wrap(
             spacing: 6,
             children: _tags
-                .map((tag) => Chip(
-                      label: Text(tag),
-                      onDeleted: () => _removeTag(tag),
-                      deleteIcon: const Icon(Icons.close, size: 16),
-                    ))
+                .map(
+                  (tag) => Chip(
+                    label: Text(tag),
+                    onDeleted: () => _removeTag(tag),
+                    deleteIcon: const Icon(Icons.close, size: 16),
+                  ),
+                )
                 .toList(),
           ),
         ],
@@ -665,7 +687,12 @@ class _BaseTypeSheet extends StatelessWidget {
         color: colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).padding.bottom + 20),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        MediaQuery.of(context).padding.bottom + 20,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -682,7 +709,9 @@ class _BaseTypeSheet extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               'Base type',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -693,13 +722,18 @@ class _BaseTypeSheet extends StatelessWidget {
               child: Material(
                 color: isSelected
                     ? colorScheme.primary.withValues(alpha: 0.08)
-                    : colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                    : colorScheme.surfaceContainerHighest.withValues(
+                        alpha: 0.4,
+                      ),
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () => onSelect(t),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
@@ -712,7 +746,11 @@ class _BaseTypeSheet extends StatelessWidget {
                           ),
                         ),
                         if (isSelected)
-                          Icon(Icons.check_circle_rounded, size: 20, color: colorScheme.primary),
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 20,
+                            color: colorScheme.primary,
+                          ),
                       ],
                     ),
                   ),

@@ -131,7 +131,6 @@ class _AppWithAuthState extends State<_AppWithAuth> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         filled: true,
         fillColor: Colors.grey.shade50,
-        floatingLabelBehavior: FloatingLabelBehavior.always,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
