@@ -31,6 +31,7 @@ Base strategy in CoC is not one-size-fits-all. Different game modes demand entir
 - **Link validation** — The link is checked for authenticity (correct domain, format, and decodable payload) before submission is allowed. An error snackbar identifies the problem if the link is invalid.
 - **Image picker** — Tapping the image area opens the device photo library directly. In edit mode, the existing base image is shown with a "tap to replace" affordance.
 - **Inline validation feedback** — Attempting to submit with missing or invalid fields shows a floating snackbar ("All required fields must be filled in correctly.") in addition to per-field inline errors.
+- **Discard changes confirmation** — A pop-up screen confirms before leaving a submit / edit base screen with unsaved changes.
 
 ### Base Detail Screen
 - **Full metadata view** — Expandable header image, TH/BH badge, base type pill, village pill, description, tags, and Clan Castle troops (Home Village only).

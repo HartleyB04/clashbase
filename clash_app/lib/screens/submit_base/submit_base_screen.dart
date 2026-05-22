@@ -557,11 +557,12 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       maxLines: 3,
       maxLength: 300,
       onChanged: (_) => _markDirty(),
+      textInputAction: TextInputAction.done,
+      onFieldSubmitted: (_) => FocusScope.of(context).unfocus(),
       decoration: const InputDecoration(
         labelText: 'Description (optional)',
         hintText: 'Describe your base strategy...',
         prefixIcon: Icon(Icons.description_outlined),
-        alignLabelWithHint: true,
       ),
     );
   }
@@ -573,11 +574,12 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
       maxLines: 2,
       maxLength: 150,
       onChanged: (_) => _markDirty(),
+      textInputAction: TextInputAction.done,
+      onFieldSubmitted: (_) => FocusScope.of(context).unfocus(),
       decoration: const InputDecoration(
         labelText: 'Clan Castle troops (optional)',
         hintText: 'e.g. Dragon, Balloons x2',
         prefixIcon: Icon(Icons.castle_outlined),
-        alignLabelWithHint: true,
         helperText: 'Only shown for Home Village bases',
       ),
     );

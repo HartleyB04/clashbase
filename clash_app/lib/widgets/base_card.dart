@@ -173,7 +173,7 @@ class _AuthorTimestamp extends StatelessWidget {
     final subtleColor =
         Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45);
     return Text(
-      '${base.authorName} · ${timeago.format(base.createdAt)}',
+      '${base.authorName} · ${timeago.format(base.createdAt, allowFromNow: true)}',
       style: Theme.of(context)
           .textTheme
           .labelSmall
