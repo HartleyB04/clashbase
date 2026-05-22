@@ -352,7 +352,13 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            child: Form(
+            child: Theme(
+              data: Theme.of(context).copyWith(
+                inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                ),
+              ),
+              child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -377,6 +383,7 @@ class _SubmitBaseScreenState extends State<SubmitBaseScreen> {
                   const SizedBox(height: 20),
                 ],
               ),
+            ),
             ),
           ),
           if (_isSubmitting) _buildLoadingOverlay(),
