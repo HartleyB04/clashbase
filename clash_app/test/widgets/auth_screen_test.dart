@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clash_app/models/app_user.dart';
 import 'package:clash_app/screens/auth/login_screen.dart';
 import 'package:clash_app/screens/auth/register_screen.dart';
+import 'package:clash_app/screens/auth/verify_email_screen.dart';
 import 'package:clash_app/state/auth_state.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -37,9 +38,10 @@ Widget _buildApp({
   final router = GoRouter(
     initialLocation: initialRoute,
     routes: [
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
-      GoRoute(path: '/home', builder: (_, _) => const Scaffold(body: Text('Home'))),
+      GoRoute(path: '/login',        builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/register',     builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/verify-email', builder: (_, _) => const VerifyEmailScreen()),
+      GoRoute(path: '/home',         builder: (_, _) => const Scaffold(body: Text('Home'))),
     ],
   );
 
@@ -60,6 +62,8 @@ void main() {
     mockAuthService = MockAuthService();
     when(mockAuthService.authStateChanges)
         .thenAnswer((_) => const Stream.empty());
+    when(mockAuthService.currentUserEmail).thenReturn(null);
+    when(mockAuthService.isEmailVerified).thenReturn(false);
   });
 
   // -------------------------------------------------------------------------
@@ -291,6 +295,116 @@ void main() {
             matching: find.text('Create account')),
         findsNothing,
       );
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // VerifyEmailScreen
+  // -------------------------------------------------------------------------
+
+  group('VerifyEmailScreen', () {
+    testWidgets('renders title and action buttons', (tester) async {
+      await tester.pumpWidget(
+          _buildApp(mockAuthService: mockAuthService, initialRoute: '/verify-email'));
+      await tester.pump();
+
+      expect(find.text('Verify your email'), findsOneWidget);
+      expect(find.text("I've verified my email"), findsOneWidget);
+      expect(find.text('Resend verification email'), findsOneWidget);
+      expect(find.text('Sign out'), findsOneWidget);
+    });
+
+    testWidgets('shows fallback text when no email is available', (tester) async {
+      // currentUserEmail already stubbed to null in setUp
+      await tester.pumpWidget(
+          _buildApp(mockAuthService: mockAuthService, initialRoute: '/verify-email'));
+      await tester.pump();
+
+      expect(find.text('your email address'), findsOneWidget);
+    });
+
+    testWidgets('shows actual email when service returns one', (tester) async {
+      when(mockAuthService.currentUserEmail).thenReturn('player@example.com');
+
+      await tester.pumpWidget(
+          _buildApp(mockAuthService: mockAuthService, initialRoute: '/verify-email'));
+      await tester.pump();
+
+      expect(find.text('player@example.com'), findsOneWidget);
+      expect(find.text('your email address'), findsNothing);
+    });
+
+    testWidgets('tapping I\'ve verified calls reloadForVerification',
+        (tester) async {
+      when(mockAuthService.reloadAndCheckVerified())
+          .thenAnswer((_) async => false);
+
+      await tester.pumpWidget(
+          _buildApp(mockAuthService: mockAuthService, initialRoute: '/verify-email'));
+      await tester.pump();
+
+      await tester.tap(find.text("I've verified my email"));
+      await tester.pumpAndSettle();
+
+      verify(mockAuthService.reloadAndCheckVerified()).called(1);
+    });
+
+    testWidgets('shows snackbar when email is not yet verified', (tester) async {
+      when(mockAuthService.reloadAndCheckVerified())
+          .thenAnswer((_) async => false);
+
+      await tester.pumpWidget(
+          _buildApp(mockAuthService: mockAuthService, initialRoute: '/verify-email'));
+      await tester.pump();
+
+      await tester.tap(find.text("I've verified my email"));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Email not verified yet. Check your inbox and tap the link.'),
+          findsOneWidget);
+    });
+
+    testWidgets('tapping Resend calls sendEmailVerification', (tester) async {
+      when(mockAuthService.sendEmailVerification()).thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+          _buildApp(mockAuthService: mockAuthService, initialRoute: '/verify-email'));
+      await tester.pump();
+
+      await tester.tap(find.text('Resend verification email'));
+      await tester.pumpAndSettle();
+
+      verify(mockAuthService.sendEmailVerification()).called(1);
+    });
+
+    testWidgets('resend button shows cooldown after sending', (tester) async {
+      when(mockAuthService.sendEmailVerification()).thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+          _buildApp(mockAuthService: mockAuthService, initialRoute: '/verify-email'));
+      await tester.pump();
+
+      await tester.tap(find.text('Resend verification email'));
+      await tester.pump();
+      await tester.pump();
+
+      // Button should now show a countdown and be disabled.
+      expect(find.textContaining('Resend in'), findsOneWidget);
+    });
+
+    testWidgets('tapping Sign out calls signOut', (tester) async {
+      when(mockAuthService.signOut()).thenAnswer((_) async {});
+      when(mockAuthService.authStateChanges)
+          .thenAnswer((_) => const Stream.empty());
+
+      await tester.pumpWidget(
+          _buildApp(mockAuthService: mockAuthService, initialRoute: '/verify-email'));
+      await tester.pump();
+
+      await tester.tap(find.text('Sign out'));
+      await tester.pump();
+
+      verify(mockAuthService.signOut()).called(1);
     });
   });
 }

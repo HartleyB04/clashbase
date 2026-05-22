@@ -239,4 +239,70 @@ void main() {
       expect(authState.errorMessage, null);
     });
   });
+
+  group('AuthState.currentEmail', () {
+    test('returns email from service when signed in', () {
+      when(mockAuthService.currentUserEmail).thenReturn('test@example.com');
+      expect(authState.currentEmail, 'test@example.com');
+    });
+
+    test('returns null when no user is signed in', () {
+      when(mockAuthService.currentUserEmail).thenReturn(null);
+      expect(authState.currentEmail, null);
+    });
+  });
+
+  group('AuthState.isEmailVerified', () {
+    test('returns false when service reports unverified', () {
+      when(mockAuthService.isEmailVerified).thenReturn(false);
+      expect(authState.isEmailVerified, false);
+    });
+
+    test('returns true when service reports verified', () {
+      when(mockAuthService.isEmailVerified).thenReturn(true);
+      expect(authState.isEmailVerified, true);
+    });
+  });
+
+  group('AuthState.reloadForVerification', () {
+    test('returns false and notifies when not yet verified', () async {
+      when(mockAuthService.reloadAndCheckVerified()).thenAnswer((_) async => false);
+
+      var notified = false;
+      authState.addListener(() => notified = true);
+
+      final result = await authState.reloadForVerification();
+
+      expect(result, false);
+      expect(notified, true);
+    });
+
+    test('returns true and notifies when verified', () async {
+      when(mockAuthService.reloadAndCheckVerified()).thenAnswer((_) async => true);
+
+      var notified = false;
+      authState.addListener(() => notified = true);
+
+      final result = await authState.reloadForVerification();
+
+      expect(result, true);
+      expect(notified, true);
+    });
+  });
+
+  group('AuthState.sendVerificationEmail', () {
+    test('calls service sendEmailVerification', () async {
+      when(mockAuthService.sendEmailVerification()).thenAnswer((_) async {});
+
+      await authState.sendVerificationEmail();
+
+      verify(mockAuthService.sendEmailVerification()).called(1);
+    });
+
+    test('does not throw when service throws', () async {
+      when(mockAuthService.sendEmailVerification()).thenThrow(Exception('error'));
+
+      expect(() => authState.sendVerificationEmail(), returnsNormally);
+    });
+  });
 }

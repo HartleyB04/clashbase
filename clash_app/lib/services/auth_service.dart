@@ -73,6 +73,9 @@ class AuthService {
   /// Whether the current Firebase user has verified their email.
   bool get isEmailVerified => _auth.currentUser?.emailVerified ?? false;
 
+  /// The email address of the currently signed-in Firebase user.
+  String? get currentUserEmail => _auth.currentUser?.email;
+
   /// Signs out the current user.
   Future<void> signOut() => _auth.signOut();
 

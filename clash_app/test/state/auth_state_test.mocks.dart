@@ -47,6 +47,14 @@ class MockAuthService extends _i1.Mock implements _i3.AuthService {
           as _i4.Stream<_i5.User?>);
 
   @override
+  bool get isEmailVerified =>
+      (super.noSuchMethod(
+            Invocation.getter(#isEmailVerified),
+            returnValue: false,
+          )
+          as bool);
+
+  @override
   _i4.Future<_i2.AppUser> signIn(String? email, String? password) =>
       (super.noSuchMethod(
             Invocation.method(#signIn, [email, password]),
@@ -75,6 +83,23 @@ class MockAuthService extends _i1.Mock implements _i3.AuthService {
             ),
           )
           as _i4.Future<_i2.AppUser>);
+
+  @override
+  _i4.Future<void> sendEmailVerification() =>
+      (super.noSuchMethod(
+            Invocation.method(#sendEmailVerification, []),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
+
+  @override
+  _i4.Future<bool> reloadAndCheckVerified() =>
+      (super.noSuchMethod(
+            Invocation.method(#reloadAndCheckVerified, []),
+            returnValue: _i4.Future<bool>.value(false),
+          )
+          as _i4.Future<bool>);
 
   @override
   _i4.Future<void> signOut() =>

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,7 +23,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   Timer? _cooldownTimer;
 
   String get _email =>
-      FirebaseAuth.instance.currentUser?.email ?? 'your email address';
+      context.read<AuthState>().currentEmail ?? 'your email address';
 
   @override
   void dispose() {

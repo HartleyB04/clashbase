@@ -31,6 +31,9 @@ class AuthState extends ChangeNotifier {
   /// Whether the signed-in user has verified their email address.
   bool get isEmailVerified => _authService.isEmailVerified;
 
+  /// The email address of the currently signed-in user, if any.
+  String? get currentEmail => _authService.currentUserEmail;
+
   /// Sends a verification email to the current user.
   Future<void> sendVerificationEmail() async {
     try {
