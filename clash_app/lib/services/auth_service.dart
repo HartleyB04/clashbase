@@ -53,8 +53,28 @@ class AuthService {
     );
     await batch.commit();
 
+    // Send verification email immediately after account creation.
+    await credential.user?.sendEmailVerification();
+
     return user;
   }
+
+  /// Sends a verification email to the currently signed-in user.
+  Future<void> sendEmailVerification() async {
+    await _auth.currentUser?.sendEmailVerification();
+  }
+
+  /// Reloads the Firebase Auth user and returns the fresh emailVerified flag.
+  Future<bool> reloadAndCheckVerified() async {
+    await _auth.currentUser?.reload();
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
+  /// Whether the current Firebase user has verified their email.
+  bool get isEmailVerified => _auth.currentUser?.emailVerified ?? false;
+
+  /// The email address of the currently signed-in Firebase user.
+  String? get currentUserEmail => _auth.currentUser?.email;
 
   /// Signs out the current user.
   Future<void> signOut() => _auth.signOut();

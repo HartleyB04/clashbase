@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'models/base.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/auth/verify_email_screen.dart';
 import 'screens/base_detail/base_detail_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/profile/profile_screen.dart';
@@ -20,6 +21,7 @@ class AppRoutes {
   static const splash = '/';
   static const login = '/login';
   static const register = '/register';
+  static const verifyEmail = '/verify-email';
   static const home = '/home';
   static const submit = '/submit';
   static const saved = '/saved';
@@ -40,22 +42,35 @@ class AppRouter {
       initialLocation: AppRoutes.splash,
       redirect: (context, state) {
         final isAuth = authState.isAuthenticated;
+        final isVerified = authState.isEmailVerified;
         final loc = state.matchedLocation;
-        final isGoingToAuth = loc == AppRoutes.login || loc == AppRoutes.register;
         final isOnSplash = loc == AppRoutes.splash;
+        final isOnAuth = loc == AppRoutes.login || loc == AppRoutes.register;
+        final isOnVerify = loc == AppRoutes.verifyEmail;
 
         // Splash handles its own navigation — don't redirect away from it.
         if (isOnSplash) return null;
-        if (!isAuth && !isGoingToAuth) return AppRoutes.login;
-        if (isAuth && isGoingToAuth) return AppRoutes.home;
+
+        // Not signed in — send to login.
+        if (!isAuth && !isOnAuth) return AppRoutes.login;
+
+        // Signed in but email not verified — hold at verify screen.
+        if (isAuth && !isVerified && !isOnVerify) return AppRoutes.verifyEmail;
+
+        // Signed in, verified, trying to go to auth or verify — send home.
+        if (isAuth && isVerified && (isOnAuth || isOnVerify)) {
+          return AppRoutes.home;
+        }
+
         return null;
       },
       refreshListenable: authState,
       routes: [
         // Splash and auth — fade in
-        GoRoute(path: AppRoutes.splash,   pageBuilder: (_, s) => _fade(const SplashScreen(), s)),
-        GoRoute(path: AppRoutes.login,    pageBuilder: (_, s) => _fade(const LoginScreen(), s)),
-        GoRoute(path: AppRoutes.register, pageBuilder: (_, s) => _fade(const RegisterScreen(), s)),
+        GoRoute(path: AppRoutes.splash,      pageBuilder: (_, s) => _fade(const SplashScreen(), s)),
+        GoRoute(path: AppRoutes.login,       pageBuilder: (_, s) => _fade(const LoginScreen(), s)),
+        GoRoute(path: AppRoutes.register,    pageBuilder: (_, s) => _fade(const RegisterScreen(), s)),
+        GoRoute(path: AppRoutes.verifyEmail, pageBuilder: (_, s) => _fade(const VerifyEmailScreen(), s)),
 
         // Push screens — slide from right
         GoRoute(path: AppRoutes.baseDetail,    pageBuilder: (_, s) => _slideRight(BaseDetailScreen(baseId: s.pathParameters['id']!), s)),
