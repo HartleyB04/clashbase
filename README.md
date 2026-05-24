@@ -52,6 +52,7 @@ Base strategy in CoC is not one-size-fits-all. Different game modes demand entir
 
 ### Authentication
 - Email and password sign-up, sign-in, and sign-out via Firebase Authentication. Handles duplicate accounts, weak passwords, wrong credentials, and network errors with descriptive feedback.
+- **Email verification** — A verification email is sent on sign-up. New accounts are held at a dedicated screen until the email is confirmed. Includes a resend button with a 60-second cooldown and the option to sign out and use a different address.
 
 ---
 
@@ -203,3 +204,10 @@ Clash Base is built with growth in mind. Features planned for future versions:
 
 **Beyond Bases**
 Clash of Clans has many more systems to support. Future expansions could include upgrade trackers, ore and resource planners, and clan notice boards to help players find and join communities — making Clash Base a broader companion app for the game. Of course with such significant changes a name change would be in order.
+
+
+---
+
+## AI Acknowledgement
+
+Claude (Anthropic, Sonnet 4.6) was used as a coding assistant throughout the development of this project. This included help writing and refactoring Flutter/Dart code, debugging, writing unit and widget tests, and discussing architectural decisions. All code was reviewed, understood, and integrated by the author.
