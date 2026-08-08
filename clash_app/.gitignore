@@ -98,8 +98,10 @@ app.*.map.json
 .Spotlight-V500
 .Trashes
 
-# Firebase config files are intentionally committed — they are not secrets.
-# Security is enforced via Firebase Security Rules, not by hiding these files.
+# Firebase
+google-services.json
+GoogleService-Info.plist
+
 # lib/firebase_options.dart
 
 # Environment / secrets
